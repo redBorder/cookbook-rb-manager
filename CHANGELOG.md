@@ -1,6 +1,14 @@
 cookbook-rb-manager CHANGELOG
 ===============
 
+## 11.1.0
+
+  - Miguel Negrón
+    - [74ea143] Merge pull request #481 from redBorder/improvement/#27281_redborder_nmsp
+  - manegron
+    - [74ea143] Merge pull request #481 from redBorder/improvement/#27281_redborder_nmsp
+    - [693d163] Pass to rb-nmsp only sensor it needs
+
 ## 11.0.0
 
   - Miguel Negrón

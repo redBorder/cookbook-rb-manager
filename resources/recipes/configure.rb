@@ -808,7 +808,7 @@ rbnmsp_config 'Configure redborder-nmsp' do
   if manager_services['redborder-nmsp']
     memory node['redborder']['memory_services']['redborder-nmsp']['memory']
     proxy_nodes node.run_state['sensors_info_all']['proxy-sensor']
-    flow_nodes node.run_state['sensors_info_all']['flow-sensor']
+    flow_nodes node.run_state['cluster_sensors_info']['flow-sensor']
     hosts node['redborder']['zookeeper']['zk_hosts']
     action [:add, :configure_keys, :register]
   else
