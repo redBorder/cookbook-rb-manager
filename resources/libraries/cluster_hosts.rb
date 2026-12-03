@@ -65,6 +65,13 @@ module RbManager
     #   nodes:    [{ name, ip }] one per manager (sync address)
     #   services: { name => [{ node, ip }] } this node first, then the rest
     #             rotated, so that each manager uses a different first address
+    # A manager is only listed for a service while the service runs there, like
+    # the Consul health checks: a manager that joins the cluster has the services
+    # assigned before it configures them (e.g. the webui uses s3.service before
+    # seaweedfs is set up), and a service can be assigned and stopped. This node
+    # is checked with systemctl, the others with the services they reported in
+    # their last chef run (active_services). If none of the managers runs the
+    # service, all of them are listed anyway.
     def cluster_hosts_map(external_services = nil)
       cluster_info = node['redborder']['cluster_info'].to_h
       managers_per_services = node['redborder']['managers_per_services'].to_h
@@ -89,6 +96,9 @@ module RbManager
         end.compact
         next if entries.empty?
 
+        running = entries.select { |e| service_running?(service, e['node'], cluster_info[e['node']]) }
+        entries = running unless running.empty?
+
         local = entries.select { |e| e['node'] == node.name }
         others = entries - local
         others = others.rotate(shift % others.size) unless others.empty?
@@ -101,6 +111,31 @@ module RbManager
         'nodes' => nodes,
         'services' => services,
       }
+    end
+
+    # Services of CLUSTER_SERVICE_NAMES running on this node, saved in the node
+    # (redborder/active_services) at the end of the chef run for the other managers
+    def active_cluster_services
+      CLUSTER_SERVICE_NAMES.values.map(&:first).uniq.sort.select { |service| local_service_active?(service) }
+    end
+
+    def service_running?(service, manager, info)
+      return local_service_active?(service) if manager == node.name
+
+      reported = info && info['active_services']
+      # A manager that has not reported its services yet (older cookbook)
+      return true unless reported.is_a?(Array)
+
+      reported.include?(service)
+    end
+
+    def local_service_active?(service)
+      # Same translation as rbcli (redborder/systemdservices): the first unit is
+      # the main one (s3 => seaweedfs-filer, chef-server => opscode-erchef)
+      unit = Array(node.dig('redborder', 'systemdservices', service)).first || service
+      shell_out('systemctl', 'is-active', '--quiet', "#{unit}.service").exitstatus == 0
+    rescue StandardError
+      true
     end
 
     # Upstream DNS servers for /etc/resolv.conf. Searched in this order:

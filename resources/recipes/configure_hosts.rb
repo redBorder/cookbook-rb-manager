@@ -40,6 +40,23 @@ execute 'Update cluster names in /etc/hosts' do
   not_if '/usr/lib/redborder/bin/rb_update_hosts.sh --check'
 end
 
+# Services running on this node, read by the other managers to build their
+# /etc/hosts (see cluster_hosts_map). Saved at the end of the run, once the
+# services have been configured and started
+# (lambda: the helpers are not available inside the resource block)
+active_services = -> { active_cluster_services }
+ruby_block 'Save active services' do
+  block do
+    node.normal['redborder']['active_services'] = active_services.call
+  end
+  action :nothing
+end
+
+notify_group 'Save active services at the end of the run' do
+  notifies :run, 'ruby_block[Save active services]', :delayed
+  action :run
+end
+
 # Restart (not reload): on SIGHUP serf 0.7 replaces its tags with the ones of the
 # configuration files (none), so the tags of /etc/serf/tags would be lost
 execute 'restart_serf' do
