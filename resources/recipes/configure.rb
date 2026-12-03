@@ -795,6 +795,7 @@ end
 rb_vortex_config 'Configure redborder-vortex' do
   if manager_services['redborder-vortex'] && node.run_state['pipelines'] && !node.run_state['pipelines'].empty?
     cdomain node['redborder']['cdomain']
+    s3_port node['seaweedfs']['s3_port']
     flow_nodes node.run_state['flow_sensors_info']
     ipaddress_sync node['ipaddress_sync']
     namespaces node.run_state['namespaces']
