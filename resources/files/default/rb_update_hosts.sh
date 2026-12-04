@@ -11,12 +11,17 @@
 # Usage: rb_update_hosts.sh [--check]
 #   --check  only check: exit 0 if /etc/hosts is up to date, 1 otherwise
 #
+# Before each change the previous /etc/hosts is saved in
+# /var/lib/redborder/hosts_backup (hosts.1 is the newest, 3 copies are kept)
+#
 # Managed by chef-client (cookbook rb-manager). Do not edit.
 #
 
 MAP_FILE=${RB_CLUSTER_HOSTS:-/etc/redborder/cluster_hosts.json}
 HOSTS_FILE=${RB_HOSTS_FILE:-/etc/hosts}
 LOCK_FILE=/run/lock/rb_update_hosts.lock
+BACKUP_DIR=${RB_HOSTS_BACKUP_DIR:-/var/lib/redborder/hosts_backup}
+BACKUP_COPIES=3
 BEGIN_MARK='# BEGIN redborder cluster names (managed by rb_update_hosts.sh, do not edit)'
 END_MARK='# END redborder cluster names'
 
@@ -87,6 +92,23 @@ if cmp -s "$tmp_file" "$HOSTS_FILE"; then
   exit 0
 elif [ $check_only -eq 1 ]; then
   exit 1
+fi
+
+# Never write a broken file: the localhost line must still be there
+if ! grep -qE '^[[:space:]]*127\.0\.0\.1[[:space:]].*\blocalhost\b' "$tmp_file"; then
+  msg="ERROR: the new $HOSTS_FILE has no localhost line, not written (previous copies in $BACKUP_DIR)"
+  echo "$msg" >&2
+  logger -t rb_update_hosts "$msg" &>/dev/null
+  exit 2
+fi
+
+# Keep the last copies of the previous file (an empty one is not saved, so that
+# it does not push out the good copies)
+if [ -s "$HOSTS_FILE" ] && mkdir -p "$BACKUP_DIR"; then
+  for ((i = BACKUP_COPIES - 1; i >= 1; i--)); do
+    [ -f "$BACKUP_DIR/hosts.$i" ] && mv -f "$BACKUP_DIR/hosts.$i" "$BACKUP_DIR/hosts.$((i + 1))"
+  done
+  cp -p "$HOSTS_FILE" "$BACKUP_DIR/hosts.1"
 fi
 
 chmod 0644 "$tmp_file"
