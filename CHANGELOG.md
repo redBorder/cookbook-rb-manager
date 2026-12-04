@@ -10,6 +10,14 @@ cookbook-rb-manager CHANGELOG
   - José Jiménez
     - [d98ca26] Replace logstash with redborder-vortex
 
+## 12.0.0
+
+  - Miguel Negrón
+    - [19a79ea] Merge pull request #478 from redBorder/improvement/#27293_minio_to_seaweed
+  - manegron
+    - [19a79ea] Merge pull request #478 from redBorder/improvement/#27293_minio_to_seaweed
+    - [05b2e4f] Swap minio by seaweed
+
 ## 11.1.0
 
   - Miguel Negrón
