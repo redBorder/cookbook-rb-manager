@@ -20,7 +20,6 @@ module RbManager
       vortex_pipelines.push('nmsp-pipeline') if main_vortex == node.name && !sensors['flow-sensor'].empty?
       vortex_pipelines.push('radius-pipeline') if main_vortex == node.name
       vortex_pipelines.push('netflow-pipeline') unless sensors['flow-sensor'].empty? && flow_sensor_in_proxy_nodes.empty?
-      vortex_pipelines.push('sflow-pipeline') unless sensors['flow-sensor'].empty? && flow_sensor_in_proxy_nodes.empty?
       vortex_pipelines.push('meraki-pipeline') unless sensors['meraki-sensor'].empty?
       vortex_pipelines.push('monitor-pipeline')
       vortex_pipelines.push('intrusion-pipeline') if has_ips_sensors
