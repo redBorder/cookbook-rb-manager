@@ -1082,10 +1082,6 @@ seaweedfs_config 'Configure S3 (seaweedfs)' do
   managers_with_s3 node['redborder']['managers_per_services']['s3']
   cluster_info node['redborder']['cluster_info'].to_hash if node['redborder']['cluster_info']
   ipaddress node['ipaddress_sync']
-  access_key_id s3_secrets['s3_access_key_id']
-  secret_key_id s3_secrets['s3_secret_key_id']
-  malware_access_key_id s3_malware_secrets['s3_malware_access_key_id'] unless s3_malware_secrets['s3_malware_access_key_id'].nil?
-  malware_secret_key_id s3_malware_secrets['s3_malware_secret_key_id'] unless s3_malware_secrets['s3_malware_secret_key_id'].nil?
   if manager_services['s3'] && external_services&.dig('s3') == 'onpremise'
     action [:add, :add_malware, :register]
   elsif !external_services.nil?
