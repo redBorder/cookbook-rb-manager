@@ -28,6 +28,9 @@ module RbManager
         cluster_info[name]['rb_time'] = rb_time
         cluster_info[name]['services'] = services
         cluster_info[name]['cpu_cores'] = mnode['cpu']['total']
+        # Services running on the manager at the end of its last chef run (nil
+        # until the manager reports them, see configure_hosts)
+        cluster_info[name]['active_services'] = mnode['redborder']['active_services']
       end
 
       cluster_info = cluster_info.sort { |a, b| (a[1]['rb_time'] || 999999999999999999999) <=> (b[1]['rb_time'] || 999999999999999999999) }.to_h
