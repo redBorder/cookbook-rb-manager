@@ -242,7 +242,7 @@ if manager_services['druid-coordinator'] || manager_services['druid-overlord'] |
     zookeeper_hosts node['redborder']['zookeeper']['zk_hosts']
     memcached_hosts node['redborder']['memcached']['hosts']
     s3_service s3_secrets['s3_host']
-    s3_port node['minio']['port']
+    s3_port node['seaweedfs']['s3_port']
     s3_secrets s3_secrets
     action :add
     notifies :restart, 'service[druid-broker]', :delayed if manager_services['druid-broker']
@@ -697,7 +697,7 @@ if manager_services.values_at(*airflow_managed_services).compact.any?
     cdomain node['redborder']['cdomain']
     redis_hosts node['redborder']['managers_per_services']['redis']
     redis_port node['redis']['port']
-    logstash_hosts node['redborder']['managers_per_services']['logstash']
+    logstash_hosts node['redborder']['managers_per_services']['redborder-vortex']
     airflow_webserver_hosts node['redborder']['managers_per_services']['airflow-webserver']
     cpu_cores node['cpu']['total'].to_i
     ram_memory_kb node['memory']['total'].to_i
@@ -787,8 +787,46 @@ execute 'enable_crb_repo' do
   not_if 'dnf repolist enabled | grep -q crb'
 end
 
-# Configure logstash
-if manager_services['logstash']
+# logstash has been replaced by redborder-vortex: clean up nodes upgraded from older versions
+execute 'Deregister logstash service in consul' do
+  command "curl -X PUT http://localhost:8500/v1/agent/service/deregister/logstash-#{node['hostname']} &>/dev/null"
+  ignore_failure true
+  only_if { node['logstash'] && node['logstash']['registered'] }
+  notifies :run, 'ruby_block[unset_logstash_registered]', :immediately
+end
+
+ruby_block 'unset_logstash_registered' do
+  block { node.normal['logstash']['registered'] = false }
+  action :nothing
+end
+
+service 'logstash' do
+  ignore_failure true
+  action [:stop, :disable]
+  only_if 'rpm -q logstash'
+end
+
+%w(logstash logstash-rules redborder-logstash-plugins).each do |pkg|
+  dnf_package pkg do
+    action :remove
+    # rpm -q matches the package name, not Provides (redborder-vortex Provides: logstash)
+    only_if "rpm -q #{pkg}"
+  end
+end
+
+%w(/etc/logstash /etc/systemd/system/logstash.service.d).each do |dir|
+  directory dir do
+    recursive true
+    action :delete
+  end
+end
+
+file '/etc/logrotate.d/logstash' do
+  action :delete
+end
+
+# Configure redborder-vortex
+if manager_services['redborder-vortex']
   begin
     split_intrusion = data_bag_item('rBglobal', 'splitintrusion')['logstash']
   rescue
@@ -796,9 +834,10 @@ if manager_services['logstash']
   end
 end
 
-logstash_config 'Configure logstash' do
-  if manager_services['logstash'] && node.run_state['pipelines'] && !node.run_state['pipelines'].empty?
+rb_vortex_config 'Configure redborder-vortex' do
+  if manager_services['redborder-vortex'] && node.run_state['pipelines'] && !node.run_state['pipelines'].empty?
     cdomain node['redborder']['cdomain']
+    s3_port node['seaweedfs']['s3_port']
     flow_nodes node.run_state['flow_sensors_info']
     ipaddress_sync node['ipaddress_sync']
     namespaces node.run_state['namespaces']
@@ -817,8 +856,8 @@ logstash_config 'Configure logstash' do
     malware_score_threshold node['redborder']['manager']['malware']['threshold'].to_i
     malware_incidents_priority node['redborder']['manager']['malware']['incidents_priority']
     reputation_managers node['redborder']['managers_per_services']['rb-reputation']
-    logstash_pipelines node.run_state['pipelines']
-    split_intrusion_logstash split_intrusion
+    vortex_pipelines node.run_state['pipelines']
+    split_intrusion_vortex split_intrusion
     flow_nodes_without_proxy node.run_state['cluster_sensors_info']['flow-sensor']
     flow_nodes_with_proxy node.run_state['sensors_info_childs_proxy']['flow-sensor']
     redis_hosts node['redborder']['managers_per_services']['redis']
@@ -849,7 +888,7 @@ rbnmsp_config 'Configure redborder-nmsp' do
   if manager_services['redborder-nmsp']
     memory node['redborder']['memory_services']['redborder-nmsp']['memory']
     proxy_nodes node.run_state['sensors_info_all']['proxy-sensor']
-    flow_nodes node.run_state['sensors_info_all']['flow-sensor']
+    flow_nodes node.run_state['cluster_sensors_info']['flow-sensor']
     hosts node['redborder']['zookeeper']['zk_hosts']
     action [:add, :configure_keys, :register]
   else
@@ -888,12 +927,9 @@ rb_reputation_config 'Configure rb-reputation' do
   end
 end
 
+# rb-logstatter read the logstash API, which no longer exists with redborder-vortex
 rblogstatter_config 'Configure redborder-logstatter' do
-  if manager_services['rb-logstatter'] && manager_services['logstash'] && node.run_state['pipelines'] && !node.run_state['pipelines'].empty?
-    action :add
-  else
-    action :remove
-  end
+  action :remove
 end
 
 rb_arubacentral_config 'Configure rb-arubacentral' do
@@ -1018,7 +1054,7 @@ end
 template s3cfg_initial do
   source 's3cfg_initial.erb'
   mode '0600'
-  cookbook 'minio'
+  cookbook 'seaweedfs'
   variables(
     s3_user: s3_secrets['s3_access_key_id'],
     s3_password: s3_secrets['s3_secret_key_id'],
@@ -1026,7 +1062,7 @@ template s3cfg_initial do
     cdomain: node['redborder']['cdomain']
   )
   action :create
-  not_if { external_services&.dig('s3') == 'onpremise' } # cookbook-minio renders it
+  not_if { external_services&.dig('s3') == 'onpremise' } # cookbook-seaweedfs renders it
   only_if do
     s3_secrets['s3_access_key_id'] && !s3_secrets['s3_access_key_id'].empty? &&
       s3_secrets['s3_secret_key_id'] && !s3_secrets['s3_secret_key_id'].empty? &&
@@ -1041,19 +1077,21 @@ link '/root/.s3cfg_initial' do
 end
 
 # Allow only s3 onpremise nodes for now..
-minio_config 'Configure S3 (minio)' do
-  managers_with_minio node['redborder']['managers_per_services']['s3']
+# All the managers with s3 form one SeaweedFS cluster
+seaweedfs_config 'Configure S3 (seaweedfs)' do
+  managers_with_s3 node['redborder']['managers_per_services']['s3']
+  cluster_info node['redborder']['cluster_info'].to_hash if node['redborder']['cluster_info']
+  ipaddress node['ipaddress_sync']
   access_key_id s3_secrets['s3_access_key_id']
   secret_key_id s3_secrets['s3_secret_key_id']
   malware_access_key_id s3_malware_secrets['s3_malware_access_key_id'] unless s3_malware_secrets['s3_malware_access_key_id'].nil?
   malware_secret_key_id s3_malware_secrets['s3_malware_secret_key_id'] unless s3_malware_secrets['s3_malware_secret_key_id'].nil?
   if manager_services['s3'] && external_services&.dig('s3') == 'onpremise'
-    ipaddress node['ipaddress_sync']
-    action [:add_mcli, :add, :add_malware, :register]
+    action [:add, :add_malware, :register]
   elsif !external_services.nil?
-    action [:add_mcli, :remove, :deregister]
+    action [:remove, :deregister]
   else
-    Chef::Log.warn('Skipped MinIO removal/deregistration due to missing external_services data')
+    Chef::Log.warn('Skipped SeaweedFS removal/deregistration due to missing external_services data')
     action :nothing
   end
 end
@@ -1085,7 +1123,7 @@ secor_config 'Configure Secor Service' do
     s3_user s3_secrets['s3_access_key_id']
     s3_pass s3_secrets['s3_secret_key_id']
     s3_bucket 'bucket'
-    s3_port node['minio']['port']
+    s3_port node['seaweedfs']['s3_port']
     action :add
   else
     action :remove
@@ -1109,7 +1147,7 @@ nginx_config 'Configure Nginx S3 certs' do
 end
 
 # Configure Nginx s3 onpremise nodes for now..
-minio_config 'Configure S3 (minio)' do
+seaweedfs_config 'Configure Nginx S3 (seaweedfs)' do
   if manager_services['s3'] && external_services&.dig('s3') == 'onpremise'
     s3_hosts node['redborder']['s3']['s3_hosts']
     action [:add_s3_conf_nginx]
