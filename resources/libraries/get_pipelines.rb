@@ -16,7 +16,6 @@ module RbManager
 
       vortex_pipelines.push('rbwindow-pipeline') if main_vortex == node.name
       vortex_pipelines.push('apstate-pipeline')
-      vortex_pipelines.push('scanner-pipeline') unless sensors['scanner-sensor'].empty?
       vortex_pipelines.push('nmsp-pipeline') if main_vortex == node.name && !sensors['flow-sensor'].empty?
       vortex_pipelines.push('radius-pipeline') if main_vortex == node.name
       vortex_pipelines.push('netflow-pipeline') unless sensors['flow-sensor'].empty? && flow_sensor_in_proxy_nodes.empty?

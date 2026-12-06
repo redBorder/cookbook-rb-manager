@@ -11,11 +11,9 @@ module RbManager
         { task_name: 'rb_event', feed: 'rb_event_post' },
         { task_name: 'rb_monitor', feed: 'rb_monitor_post' },
         { task_name: 'rb_vault', feed: 'rb_vault_post' },
-        { task_name: 'rb_scanner', feed: 'rb_scanner_post' },
         { task_name: 'rb_location', feed: 'rb_loc_post' },
         { task_name: 'rb_wireless', feed: 'rb_wireless' },
         { task_name: 'rb_malware', feed: 'rb_malware_post' },
-        { task_name: 'rb_host_discovery', feed: 'rb_host_discovery' },
         { task_name: 'rb_trap', feed: 'rb_trap_post' },
       ]
 
