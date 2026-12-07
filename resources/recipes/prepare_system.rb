@@ -70,7 +70,7 @@ node.default['redborder']['managers_per_services'] = managers_per_service
 
 node.run_state['organizations'] = get_orgs if node['redborder']['services']['http2k']
 
-if node['redborder']['services']['logstash']
+if node['redborder']['services']['redborder-vortex']
   node.run_state['pipelines'] = get_pipelines
   node.run_state['flow_sensors_info'] = get_all_flow_sensors_info['flow-sensor']
   node.run_state['ips_sensors_info'] = get_all_ips_sensors_info
@@ -187,7 +187,7 @@ if node['redborder']['managers_per_services']['kafka'].include?(node.name)
 end
 
 # Set all nodes with s3 configured (nginx load balancer)
-s3_hosts = node['redborder']['managers_per_services']['s3'].map { |z| "#{z}.#{node['redborder']['cdomain']}:9000" if node['redborder']['cdomain'] }
+s3_hosts = node['redborder']['managers_per_services']['s3'].map { |z| "#{z}.#{node['redborder']['cdomain']}:#{node['seaweedfs']['s3_port']}" if node['redborder']['cdomain'] }
 node.default['redborder']['s3']['s3_hosts'] = s3_hosts
 
 # get an array of managers

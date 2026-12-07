@@ -1,6 +1,39 @@
 cookbook-rb-manager CHANGELOG
 ===============
 
+## 12.2.0
+
+  - Miguel Negrón
+    - [568baaf] Merge pull request #484 from redBorder/rework_scanner_module
+  - manegron
+    - [568baaf] Merge pull request #484 from redBorder/rework_scanner_module
+    - [6b322b5] New scanner
+
+## 12.1.0
+
+  - nilsver
+    - [d9430ee] remove dead sflow pipeline
+    - [563c66d] Pass the SeaweedFS S3 port to redborder-vortex
+    - [230808c] Keep the memory weight of logstash (80) for redborder-vortex
+  - José Jiménez
+    - [d98ca26] Replace logstash with redborder-vortex
+
+## 12.0.0
+
+  - Miguel Negrón
+    - [19a79ea] Merge pull request #478 from redBorder/improvement/#27293_minio_to_seaweed
+  - manegron
+    - [19a79ea] Merge pull request #478 from redBorder/improvement/#27293_minio_to_seaweed
+    - [05b2e4f] Swap minio by seaweed
+
+## 11.1.0
+
+  - Miguel Negrón
+    - [74ea143] Merge pull request #481 from redBorder/improvement/#27281_redborder_nmsp
+  - manegron
+    - [74ea143] Merge pull request #481 from redBorder/improvement/#27281_redborder_nmsp
+    - [693d163] Pass to rb-nmsp only sensor it needs
+
 ## 11.0.0
 
   - Miguel Negrón

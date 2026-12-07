@@ -11,15 +11,13 @@ module RbManager
         { task_name: 'rb_event', feed: 'rb_event_post' },
         { task_name: 'rb_monitor', feed: 'rb_monitor_post' },
         { task_name: 'rb_vault', feed: 'rb_vault_post' },
-        { task_name: 'rb_scanner', feed: 'rb_scanner_post' },
         { task_name: 'rb_location', feed: 'rb_loc_post' },
         { task_name: 'rb_wireless', feed: 'rb_wireless' },
         { task_name: 'rb_malware', feed: 'rb_malware_post' },
-        { task_name: 'rb_host_discovery', feed: 'rb_host_discovery' },
         { task_name: 'rb_trap', feed: 'rb_trap_post' },
       ]
 
-      # This was an optimization: if there are no namespaces, monitor pipeline is not active in Logstash.
+      # This was an optimization: if there are no namespaces, monitor pipeline is not active in redborder-vortex.
       # In that case, we should read from the topic rb_monitor instead of rb_monitor_post.
       # But we want to keep topics consistent as in other modules and switching topics creates an error in indexer,
       # when the feed switches from rb_monitor to rb_monitor_post.
