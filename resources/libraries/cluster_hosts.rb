@@ -47,7 +47,6 @@ module RbManager
       'redborder-mem2incident' => %w(redborder-mem2incident mgt),
       'redborder-netflow2kafka' => %w(redborder-netflow2kafka mgt),
       'redborder-nmsp' => %w(redborder-nmsp mgt),
-      'redborder-scanner' => %w(redborder-scanner mgt),
       'redborder-sflow2kafka' => %w(redborder-sflow2kafka mgt),
       'redborder-vortex' => %w(redborder-vortex sync),
       'redis' => %w(redis sync),

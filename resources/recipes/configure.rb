@@ -369,9 +369,10 @@ rbmonitor_config 'Configure redborder-monitor' do
   end
 end
 
+# rb-scanner engine (redborder-scanner): the webui runs it on the manager to
+# scan from the scanner sensors that hang from a domain (no daemon)
 rbscanner_config 'Configure redborder-scanner' do
-  if manager_services['redborder-scanner']
-    scanner_nodes node.run_state['cluster_sensors_info']['scanner-sensor']
+  if manager_services['webui']
     action :add
   else
     action :remove
