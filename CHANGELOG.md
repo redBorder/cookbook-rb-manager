@@ -1,6 +1,14 @@
 cookbook-rb-manager CHANGELOG
 ===============
 
+## 12.2.0
+
+  - Miguel Negrón
+    - [568baaf] Merge pull request #484 from redBorder/rework_scanner_module
+  - manegron
+    - [568baaf] Merge pull request #484 from redBorder/rework_scanner_module
+    - [6b322b5] New scanner
+
 ## 12.1.0
 
   - nilsver
