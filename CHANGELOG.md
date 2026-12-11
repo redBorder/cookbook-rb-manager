@@ -1,6 +1,10 @@
 cookbook-rb-manager CHANGELOG
 ===============
 
+## 12.3.0
+
+
+
 ## 12.2.0
 
   - Miguel Negrón
