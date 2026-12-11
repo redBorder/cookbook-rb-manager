@@ -1,6 +1,14 @@
 cookbook-rb-manager CHANGELOG
 ===============
 
+## 12.4.0
+
+  - Miguel Negrón
+    - [d047315] Merge pull request #487 from redBorder/improvement/#27550_add_redborder_logo_to_motd
+  - manegron
+    - [d047315] Merge pull request #487 from redBorder/improvement/#27550_add_redborder_logo_to_motd
+    - [3d20c5d] Add redborder logo and docs link to motd and show only failed/unknown services
+
 ## 12.3.0
 
 
