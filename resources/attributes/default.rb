@@ -121,6 +121,7 @@ default['redborder']['memory_services']['http2k'] = { 'count': 10, 'memory': 0 }
 default['redborder']['memory_services']['kafka'] = { 'count': 120, 'memory': 0, 'max_limit': 524288 }
 default['redborder']['memory_services']['n2klocd'] = { 'count': 10, 'memory': 0 }
 default['redborder']['memory_services']['redborder-netflow2kafka'] = { 'count': 10, 'memory': 0 }
+default['redborder']['memory_services']['redborder-syslog2kafka'] = { 'count': 10, 'memory': 0 }
 default['redborder']['memory_services']['postgresql'] = { 'count': 25, 'memory': 0 }
 default['redborder']['memory_services']['aerospike'] = { 'count': 50, 'memory': 0 }
 default['redborder']['memory_services']['drill'] = { 'count': 20, 'memory': 0 }
@@ -162,7 +163,7 @@ default['redborder']['memory_assigned'] = {}
 # geoip has been removed because is not a service
 default['redborder']['services_group']['full'] = %w(consul chef-server zookeeper memcached rsyslog kafka redborder-vortex s3
                                                     druid-broker druid-historical druid-coordinator druid-router druid-indexer druid-overlord
-                                                    postgresql nginx webui rb-workers redborder-netflow2kafka rb-druid-indexer redborder-monitor redborder-sflow2kafka redis http2k
+                                                    postgresql nginx webui rb-workers redborder-netflow2kafka rb-druid-indexer redborder-monitor redborder-sflow2kafka redborder-syslog2kafka redis http2k
                                                     redborder-mem2incident redborder-alarm-engine redborder-license ftp)
 
 default['redborder']['services_group']['custom'] = %w(consul)
@@ -227,6 +228,7 @@ default['redborder']['services']['redborder-nmsp']            = false
 default['redborder']['services']['rsyslog']                   = true
 default['redborder']['services']['s3']                        = false
 default['redborder']['services']['redborder-sflow2kafka']     = false
+default['redborder']['services']['redborder-syslog2kafka']    = false
 default['redborder']['services']['serf']                      = true
 default['redborder']['services']['snmp']                      = true
 default['redborder']['services']['snmptrap']                  = true
@@ -294,6 +296,7 @@ default['redborder']['systemdservices']['redborder-nmsp']           = ['redborde
 default['redborder']['systemdservices']['rsyslog']                  = ['rsyslog']
 default['redborder']['systemdservices']['s3']                       = %w(seaweedfs-filer seaweedfs-volume seaweedfs-master)
 default['redborder']['systemdservices']['redborder-sflow2kafka']    = ['redborder-sflow2kafka']
+default['redborder']['systemdservices']['redborder-syslog2kafka']   = ['redborder-syslog2kafka']
 default['redborder']['systemdservices']['redborder-vortex']         = ['redborder-vortex']
 default['redborder']['systemdservices']['snmp']                     = ['snmpd']
 default['redborder']['systemdservices']['snmptrap']                 = ['snmptrapd']
@@ -319,6 +322,8 @@ default['redborder']['manager']['balanced'] = [
   { port: 443, protocol: 'tcp', name: 'redborder nginx', service: 'nginx', redirected_service: 'nginx', persistence_timeout: 9600 },
   { port: 2055, protocol: 'udp', name: 'netflow/ipfix daemon', service: 'redborder-netflow2kafka', redirected_service: 'redborder-netflow2kafka', persistence_timeout: 30, health_port: 7983 },
   { port: 6343, protocol: 'udp', name: 'sflow daemon', service: 'redborder-sflow2kafka', redirected_service: 'redborder-sflow2kafka', persistence_timeout: 30, health_port: 7984 },
+  { port: 514, protocol: 'udp', name: 'syslog daemon', service: 'redborder-syslog2kafka', redirected_service: 'redborder-syslog2kafka', persistence_timeout: 30, health_port: 7985 },
+  { port: 514, protocol: 'tcp', name: 'syslog daemon', service: 'redborder-syslog2kafka', redirected_service: 'redborder-syslog2kafka', persistence_timeout: 30 },
   { port: 9092, protocol: 'tcp', name: 'kafka', service: 'kafka', redirected_service: 'kafka', persistence_timeout: 30 },
 ]
 
@@ -333,6 +338,7 @@ default['redborder']['manager']['virtual_ips'] = {
     { service: 'nginx' },
     { service: 'redborder-netflow2kafka' },
     { service: 'redborder-sflow2kafka' },
+    { service: 'redborder-syslog2kafka' },
     { service: 'kafka' },
   ],
 }

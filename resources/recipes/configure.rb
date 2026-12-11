@@ -834,13 +834,34 @@ yara_config 'yara' do
   action [:add]
 end
 
+# redborder-syslog2kafka receives the syslog of the vault sensors on 514 and rsyslog keeps only the local events
+# (alarms, inventory, backup jobs and cep) on 127.0.0.1:514. rsyslog goes first: it restarts at the end of
+# its action, freeing 514 before redborder-syslog2kafka starts
 rsyslog_config 'Configure rsyslog' do
   if manager_services['rsyslog']
     vault_nodes node.run_state['sensors_info_all']['vault-sensor'] + node.run_state['sensors_info_all']['cep-sensor']
     ips_nodes node.run_state['sensors_info_all']['ips-sensor'] + node.run_state['sensors_info_all']['ipsv2-sensor'] + node.run_state['sensors_info_all']['ipscp-sensor']
-    action [:add, :register]
+    remote_input !manager_services['redborder-syslog2kafka']
+    action(manager_services['redborder-syslog2kafka'] ? [:add, :deregister] : [:add, :register])
   else
     action [:remove, :deregister]
+  end
+end
+
+# With a virtual ip (on lo of every manager running the service, for the LVS DR balancing),
+# redborder-syslog2kafka also listens on it. Never on 0.0.0.0: rsyslog keeps 127.0.0.1:514
+syslog2kafka_vip = virtual_ips.dig('external', 'redborder-syslog2kafka')
+syslog2kafka_bind_ips = [node['ipaddress']]
+syslog2kafka_bind_ips << syslog2kafka_vip['ip'] if syslog2kafka_vip && syslog2kafka_vip['virtual'] && syslog2kafka_vip['enable']
+
+rb_syslog2kafka_config 'Configure redborder-syslog2kafka' do
+  if manager_services['redborder-syslog2kafka']
+    vault_nodes node.run_state['sensors_info_all']['vault-sensor']
+    bind_ips syslog2kafka_bind_ips
+    memory node['redborder']['memory_services']['redborder-syslog2kafka']['memory']
+    action [:add]
+  else
+    action [:remove]
   end
 end
 
