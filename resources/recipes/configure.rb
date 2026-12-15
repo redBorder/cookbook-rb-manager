@@ -523,6 +523,7 @@ http2k_config 'Configure Http2k' do
     port node['redborder']['http2k']['port']
     proxy_nodes node.run_state['sensors_info']['proxy-sensor']
     ips_nodes node.run_state['sensors_info']['ips-sensor']
+    ipsv2_nodes node.run_state['sensors_info']['ipsv2-sensor']
     ipsg_nodes node.run_state['sensors_info']['ipsg-sensor']
     ipscp_nodes node.run_state['sensors_info']['ipscp-sensor']
     intrusion_nodes node.run_state['sensors_info']['intrusion-sensor']
