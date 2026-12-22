@@ -1,6 +1,16 @@
 cookbook-rb-manager CHANGELOG
 ===============
 
+## 12.6.0
+
+  - manegron
+    - [7be09c0] Pass engine_group to rbscanner config
+
+## 12.5.0
+
+  - Juan Soto
+    - [28b72a6] Improvement #27278: http2k rejects unknown sensor UUIDs and unauthorized topics (#488)
+
 ## 12.4.0
 
   - Miguel Negrón
