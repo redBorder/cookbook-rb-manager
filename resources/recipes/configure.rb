@@ -385,6 +385,7 @@ end
 # rb-scanner engine (redborder-scanner): the webui runs it on the manager to
 # scan from the scanner sensors that hang from a domain (no daemon)
 rbscanner_config 'Configure redborder-scanner' do
+  engine_group 'webui'
   if manager_services['webui']
     action [:add, :deregister]
   else
