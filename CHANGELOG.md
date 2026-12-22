@@ -1,6 +1,11 @@
 cookbook-rb-manager CHANGELOG
 ===============
 
+## 12.6.0
+
+  - manegron
+    - [7be09c0] Pass engine_group to rbscanner config
+
 ## 12.5.0
 
   - Juan Soto
