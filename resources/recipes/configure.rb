@@ -145,8 +145,17 @@ if manager_services['keepalived']
   end
 end
 
+# A degraded topology (cluster_members.rb) can have managers whose node could not be loaded: they
+# come from the last known good list without their attributes (network, services). keepalived
+# keeps the configuration it has (priorities, virtual servers) until the topology is complete
+keep_keepalived = manager_services['keepalived'] && node.run_state['topology_degraded'] &&
+                  File.exist?('/etc/keepalived/keepalived.conf')
+Chef::Log.warn('keepalived: incomplete cluster topology, the current configuration is kept') if keep_keepalived
+
 keepalived_config 'Configure keepalived' do
-  if manager_services['keepalived']
+  if keep_keepalived
+    action :nothing
+  elsif manager_services['keepalived']
     vrrp_secrets vrrp_secrets
     virtual_ips virtual_ips
     virtual_ips_per_ip virtual_ips_per_ip
