@@ -26,6 +26,9 @@ class Chef
         overwrite_services(manager_services, manager_overwrite)
       end
 
+      # Not even an override enables chef-server in a chef-server secondary (see prepare_system)
+      manager_services['chef-server'] = false if node.run_state['chef_server_role'] == :secondary
+
       manager_services
     end
 

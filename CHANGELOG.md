@@ -1,6 +1,16 @@
 cookbook-rb-manager CHANGELOG
 ===============
 
+## 13.1.0
+
+  - Miguel Negrón
+    - [58f5ceb] Merge pull request #490 from redBorder/bugfix/cgroup_try_restart_missing_unit
+  - manegron
+    - [58f5ceb] Merge pull request #490 from redBorder/bugfix/cgroup_try_restart_missing_unit
+    - [2c2d2b4] Explain chef-server in the services groups
+    - [b51964e] Disable chef-server in the chef-server secondaries instead of checking the erchef unit
+    - [e48fbae] No chef-server memory without erchef and no own s3.service without the nginx s3 vhost
+
 ## 13.0.0
 
   - Miguel Negrón
