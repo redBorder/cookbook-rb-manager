@@ -1,6 +1,58 @@
 cookbook-rb-manager CHANGELOG
 ===============
 
+## 13.2.0
+
+  - Juan Soto
+    - [1547da7] Configure redborder-syslog2kafka and keep rsyslog local when it is enabled
+    - [e11a728] Add redborder-syslog2kafka service, virtual ip and UDP/TCP 514 balancing
+
+## 13.1.0
+
+  - Miguel Negrón
+    - [58f5ceb] Merge pull request #490 from redBorder/bugfix/cgroup_try_restart_missing_unit
+  - manegron
+    - [58f5ceb] Merge pull request #490 from redBorder/bugfix/cgroup_try_restart_missing_unit
+    - [2c2d2b4] Explain chef-server in the services groups
+    - [b51964e] Disable chef-server in the chef-server secondaries instead of checking the erchef unit
+    - [e48fbae] No chef-server memory without erchef and no own s3.service without the nginx s3 vhost
+
+## 13.0.0
+
+  - Miguel Negrón
+    - [a443c94] Merge pull request #482 from redBorder/improvement/#27292_remove_consul
+  - manegron
+    - [a443c94] Merge pull request #482 from redBorder/improvement/#27292_remove_consul
+    - [7116bcb] Merge branch 'development' into improvement/#27292_remove_consul
+    - [2923107] Merge branch 'development' into improvement/#27292_remove_consul
+    - [9b68de3] Merge with development
+    - [3d403bd] Merge with development
+    - [e23ac1c] Create backups of hosts file before update
+    - [b937019] Only add to etc/hosts service that are active
+    - [110ac8f] Remove consul dependencies
+
+## 12.6.0
+
+  - manegron
+    - [7be09c0] Pass engine_group to rbscanner config
+
+## 12.5.0
+
+  - Juan Soto
+    - [28b72a6] Improvement #27278: http2k rejects unknown sensor UUIDs and unauthorized topics (#488)
+
+## 12.4.0
+
+  - Miguel Negrón
+    - [d047315] Merge pull request #487 from redBorder/improvement/#27550_add_redborder_logo_to_motd
+  - manegron
+    - [d047315] Merge pull request #487 from redBorder/improvement/#27550_add_redborder_logo_to_motd
+    - [3d20c5d] Add redborder logo and docs link to motd and show only failed/unknown services
+
+## 12.3.0
+
+
+
 ## 12.2.0
 
   - Miguel Negrón

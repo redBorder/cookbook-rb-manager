@@ -1,16 +1,12 @@
+<%-
+  if node["redborder"]["manager"]["cluster_name"].nil?
+    welcome = "Welcome to redborder-ng Manager [#{node["hostname"]}.#{node["redborder"]["cdomain"]}] (#{node['platform']} - #{node['platform_version']}):"
+  else
+    welcome = "Welcome to '#{node["redborder"]["manager"]["cluster_name"]}' redborder cluster:"
+  end
+-%>
 
-<% if !node["redborder"]["manager"]["cluster_name"].nil? %>
-  Welcome to '<%= node["redborder"]["manager"]["cluster_name"] %>' redborder cluster:
-<% else %>
-  Welcome to redborder-ng Manager [<%= node["hostname"] %>.<%= node["redborder"]["cdomain"] %>] (<%= node['platform'] %> - <%= node['platform_version'] %>):
-  Kernel: <%= node['os_version'] %>
-<% end %>
-
-<% if !node["redborder"].nil? and !node["redborder"]["rpms"].nil? %>
-<% node["redborder"]["rpms"].each do |k, v| %>
-    * <%= "redborder-%-12s" % [ k ] %> => <%= v %>
-<% end %>
-<% end %>
+<%= RbCommon::Motd.with_logo(RbCommon::Motd.header(welcome, node)) %>
 <%-
 
   manager_list = node["redborder"]["managers_list"]
@@ -28,6 +24,7 @@
 
   manager_services  = []
   manager_services2 = []
+  manager_services_unknown = []
 
   @manager_services.select{|k,v| v}.keys.each do |s|
     begin
@@ -46,17 +43,16 @@
         manager_services2 << s.gsub("druid-", "")
       end
     rescue
-      manager_services << "#{s}?".gsub("druid-", "")
+      manager_services_unknown << s.gsub("druid-", "")
     end
   end
 %>
-<% if manager_services.size>0 %>
-  Services:        <%= ((manager_services.size>10) ? manager_services.join(",") : manager_services.join(", ")) %>
-<% else %>
-  Services:     none
-<% end %>
+  Services:        <%= manager_services.size %> ok, <%= manager_services2.size %> with errors, <%= manager_services_unknown.size %> unknown
 <% if manager_services2.size>0 %>
-  Errors:          <%= ((manager_services2.size>10) ? manager_services2.join(",") : manager_services2.join(", ")) %>
+  Errors:          <%= RbCommon::Motd.wrap(manager_services2) %>
+<% end %>
+<% if manager_services_unknown.size>0 %>
+  Unknown:         <%= RbCommon::Motd.wrap(manager_services_unknown) %>
 <% end %>
   Host:            <%= node['ipaddress'] %> (<%= node['macaddress'].nil? ? "" : node['macaddress'] %>)
 <% if node['ipaddress'] != ipaddress_sync %>

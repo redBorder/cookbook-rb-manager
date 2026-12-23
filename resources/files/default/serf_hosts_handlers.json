@@ -1,0 +1,5 @@
+{
+    "event_handlers" : [
+        "member-join,member-leave,member-failed,member-reap=/usr/lib/redborder/bin/rb_update_hosts.sh"
+    ]
+}

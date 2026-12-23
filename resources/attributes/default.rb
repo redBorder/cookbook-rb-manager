@@ -120,6 +120,7 @@ default['redborder']['memory_services']['http2k'] = { 'count': 10, 'memory': 0 }
 default['redborder']['memory_services']['kafka'] = { 'count': 120, 'memory': 0, 'max_limit': 524288 }
 default['redborder']['memory_services']['n2klocd'] = { 'count': 10, 'memory': 0 }
 default['redborder']['memory_services']['redborder-netflow2kafka'] = { 'count': 10, 'memory': 0 }
+default['redborder']['memory_services']['redborder-syslog2kafka'] = { 'count': 10, 'memory': 0 }
 default['redborder']['memory_services']['postgresql'] = { 'count': 25, 'memory': 0 }
 default['redborder']['memory_services']['aerospike'] = { 'count': 50, 'memory': 0 }
 default['redborder']['memory_services']['drill'] = { 'count': 20, 'memory': 0 }
@@ -177,23 +178,25 @@ default['redborder']['zookeeper_hosts'] = []
 default['redborder']['memory_assigned'] = {}
 
 # geoip has been removed because is not a service
-default['redborder']['services_group']['full'] = %w(consul chef-server zookeeper memcached rsyslog kafka redborder-vortex s3
+# chef-server only stays enabled in the chef-server primary: prepare_system disables it in the
+# other managers (#27577, only the primary runs erchef)
+default['redborder']['services_group']['full'] = %w(chef-server zookeeper memcached rsyslog kafka redborder-vortex s3
                                                     druid-broker druid-historical druid-coordinator druid-router druid-indexer druid-overlord
-                                                    postgresql nginx webui rb-workers redborder-netflow2kafka rb-druid-indexer redborder-monitor redborder-sflow2kafka redis http2k
+                                                    postgresql nginx webui rb-workers redborder-netflow2kafka rb-druid-indexer redborder-monitor redborder-sflow2kafka redborder-syslog2kafka redis http2k
                                                     redborder-mem2incident redborder-alarm-engine redborder-license ftp)
 
-default['redborder']['services_group']['custom'] = %w(consul)
-default['redborder']['services_group']['core'] = %w(consul chef-server s3 postgresql nginx)
-default['redborder']['services_group']['chef'] = %w(consul chef-server)
-default['redborder']['services_group']['kafka'] = %w(consul kafka)
-default['redborder']['services_group']['historical'] = %w(consul druid-historical)
-default['redborder']['services_group']['middlemanager'] = %w(consul druid-middlemanager)
-default['redborder']['services_group']['broker'] = %w(consul druid-broker)
-default['redborder']['services_group']['http2k'] = %w(consul http2k)
-default['redborder']['services_group']['webui'] = %w(consul nginx webui rb-workers redborder-alarm-engine)
-default['redborder']['services_group']['redborder-netflow2kafka'] = %w(consul redborder-netflow2kafka)
-default['redborder']['services_group']['s3'] = %w(consul nginx s3)
-default['redborder']['services_group']['postgresql'] = %w(consul postgresql)
+default['redborder']['services_group']['custom'] = %w()
+default['redborder']['services_group']['core'] = %w(chef-server s3 postgresql nginx)
+default['redborder']['services_group']['chef'] = %w(chef-server)
+default['redborder']['services_group']['kafka'] = %w(kafka)
+default['redborder']['services_group']['historical'] = %w(druid-historical)
+default['redborder']['services_group']['middlemanager'] = %w(druid-middlemanager)
+default['redborder']['services_group']['broker'] = %w(druid-broker)
+default['redborder']['services_group']['http2k'] = %w(http2k)
+default['redborder']['services_group']['webui'] = %w(nginx webui rb-workers redborder-alarm-engine)
+default['redborder']['services_group']['redborder-netflow2kafka'] = %w(redborder-netflow2kafka)
+default['redborder']['services_group']['s3'] = %w(nginx s3)
+default['redborder']['services_group']['postgresql'] = %w(postgresql)
 
 default['redborder']['services'] = {}
 default['redborder']['services']['airflow-scheduler']         = false
@@ -211,7 +214,6 @@ default['redborder']['services']['chef-server']               = false
 default['redborder']['services']['chrony']                    = true
 default['redborder']['services']['clamav']                    = false
 default['redborder']['services']['clamav-freshclam']          = false
-default['redborder']['services']['consul']                    = false
 default['redborder']['services']['druid-broker']              = false
 default['redborder']['services']['druid-coordinator']         = false
 default['redborder']['services']['druid-historical']          = false
@@ -244,6 +246,7 @@ default['redborder']['services']['redborder-nmsp']            = false
 default['redborder']['services']['rsyslog']                   = true
 default['redborder']['services']['s3']                        = false
 default['redborder']['services']['redborder-sflow2kafka']     = false
+default['redborder']['services']['redborder-syslog2kafka']    = false
 default['redborder']['services']['serf']                      = true
 default['redborder']['services']['snmp']                      = true
 default['redborder']['services']['snmptrap']                  = true
@@ -278,7 +281,6 @@ default['redborder']['systemdservices']['chef-server']              = ['opscode-
 default['redborder']['systemdservices']['chrony']                   = ['chronyd']
 default['redborder']['systemdservices']['clamav']                   = ['clamd@scan']
 default['redborder']['systemdservices']['clamav-freshclam']         = ['clamav-freshclam']
-default['redborder']['systemdservices']['consul']                   = ['consul']
 default['redborder']['systemdservices']['druid-broker']             = ['druid-broker']
 default['redborder']['systemdservices']['druid-coordinator']        = ['druid-coordinator']
 default['redborder']['systemdservices']['druid-middlemanager']      = ['druid-middlemanager']
@@ -311,6 +313,7 @@ default['redborder']['systemdservices']['redborder-nmsp']           = ['redborde
 default['redborder']['systemdservices']['rsyslog']                  = ['rsyslog']
 default['redborder']['systemdservices']['s3']                       = %w(seaweedfs-filer seaweedfs-volume seaweedfs-master)
 default['redborder']['systemdservices']['redborder-sflow2kafka']    = ['redborder-sflow2kafka']
+default['redborder']['systemdservices']['redborder-syslog2kafka']   = ['redborder-syslog2kafka']
 default['redborder']['systemdservices']['redborder-vortex']         = ['redborder-vortex']
 default['redborder']['systemdservices']['snmp']                     = ['snmpd']
 default['redborder']['systemdservices']['snmptrap']                 = ['snmptrapd']
@@ -336,6 +339,8 @@ default['redborder']['manager']['balanced'] = [
   { port: 443, protocol: 'tcp', name: 'redborder nginx', service: 'nginx', redirected_service: 'nginx', persistence_timeout: 9600 },
   { port: 2055, protocol: 'udp', name: 'netflow/ipfix daemon', service: 'redborder-netflow2kafka', redirected_service: 'redborder-netflow2kafka', persistence_timeout: 30, health_port: 7983 },
   { port: 6343, protocol: 'udp', name: 'sflow daemon', service: 'redborder-sflow2kafka', redirected_service: 'redborder-sflow2kafka', persistence_timeout: 30, health_port: 7984 },
+  { port: 514, protocol: 'udp', name: 'syslog daemon', service: 'redborder-syslog2kafka', redirected_service: 'redborder-syslog2kafka', persistence_timeout: 30, health_port: 7985 },
+  { port: 514, protocol: 'tcp', name: 'syslog daemon', service: 'redborder-syslog2kafka', redirected_service: 'redborder-syslog2kafka', persistence_timeout: 30 },
   { port: 9092, protocol: 'tcp', name: 'kafka', service: 'kafka', redirected_service: 'kafka', persistence_timeout: 30 },
 ]
 
@@ -350,6 +355,7 @@ default['redborder']['manager']['virtual_ips'] = {
     { service: 'nginx' },
     { service: 'redborder-netflow2kafka' },
     { service: 'redborder-sflow2kafka' },
+    { service: 'redborder-syslog2kafka' },
     { service: 'kafka' },
   ],
 }
