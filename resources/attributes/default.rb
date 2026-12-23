@@ -160,6 +160,8 @@ default['redborder']['zookeeper_hosts'] = []
 default['redborder']['memory_assigned'] = {}
 
 # geoip has been removed because is not a service
+# chef-server only stays enabled in the chef-server primary: prepare_system disables it in the
+# other managers (#27577, only the primary runs erchef)
 default['redborder']['services_group']['full'] = %w(chef-server zookeeper memcached rsyslog kafka redborder-vortex s3
                                                     druid-broker druid-historical druid-coordinator druid-router druid-indexer druid-overlord
                                                     postgresql nginx webui rb-workers redborder-netflow2kafka rb-druid-indexer redborder-monitor redborder-sflow2kafka redis http2k

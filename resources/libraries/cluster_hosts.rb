@@ -132,7 +132,15 @@ module RbManager
       # Same translation as rbcli (redborder/systemdservices): the first unit is
       # the main one (s3 => seaweedfs-filer, chef-server => opscode-erchef)
       unit = Array(node.dig('redborder', 'systemdservices', service)).first || service
-      shell_out('systemctl', 'is-active', '--quiet', "#{unit}.service").exitstatus == 0
+      return false unless shell_out('systemctl', 'is-active', '--quiet', "#{unit}.service").exitstatus == 0
+
+      # s3.service is served by nginx (443): with the filer running but no s3 vhost yet (a chef
+      # run that failed before configuring it) the requests would reach the webui (500). Then
+      # this node must not be listed: the next runs could not use S3 (cookbook files, webui)
+      # and would never get to configure the vhost
+      return ::File.exist?('/etc/nginx/conf.d/s3.conf') if service == 's3'
+
+      true
     rescue StandardError
       true
     end
