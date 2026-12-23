@@ -253,10 +253,13 @@ hosts_entries = node.run_state['managers'].map do |m|
   end
 end
 
-hosts_entries.each do |line|
+hosts_entries.compact.each do |line|
+  ip, fqdn = line.split
+  # A manager reinstalled with another sync address: its previous line goes away, or that one
+  # would still be the one resolved (the first one). Only "<ip> <fqdn>" lines, as these ones
   execute "Add #{line} to /etc/hosts" do
-    command "echo '#{line}' >> /etc/hosts"
-    not_if "grep -q '^#{line}' /etc/hosts"
+    command "sed -i -E '/^[0-9.]+[[:space:]]+#{Regexp.escape(fqdn)}[[:space:]]*$/d' /etc/hosts && echo '#{line}' >> /etc/hosts"
+    not_if "grep -qE '^#{Regexp.escape(ip)}[[:space:]]+#{Regexp.escape(fqdn)}[[:space:]]*$' /etc/hosts"
   end
 end
 
