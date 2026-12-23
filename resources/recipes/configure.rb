@@ -145,8 +145,17 @@ if manager_services['keepalived']
   end
 end
 
+# A degraded topology (cluster_members.rb) can have managers whose node could not be loaded: they
+# come from the last known good list without their attributes (network, services). keepalived
+# keeps the configuration it has (priorities, virtual servers) until the topology is complete
+keep_keepalived = manager_services['keepalived'] && node.run_state['topology_degraded'] &&
+                  File.exist?('/etc/keepalived/keepalived.conf')
+Chef::Log.warn('keepalived: incomplete cluster topology, the current configuration is kept') if keep_keepalived
+
 keepalived_config 'Configure keepalived' do
-  if manager_services['keepalived']
+  if keep_keepalived
+    action :nothing
+  elsif manager_services['keepalived']
     vrrp_secrets vrrp_secrets
     virtual_ips virtual_ips
     virtual_ips_per_ip virtual_ips_per_ip
@@ -170,6 +179,9 @@ zookeeper_config 'Configure Zookeeper' do
     port node['zookeeper']['port']
     memory node['redborder']['memory_services']['zookeeper']['memory']
     hosts node['redborder']['managers_per_services']['zookeeper']
+    # server.<member id> and myid = member id: stable when managers join or leave
+    server_ids node['redborder']['cluster_members']['ids'].to_hash.select { |name, _id| node['redborder']['managers_per_services']['zookeeper'].include?(name) }
+    topology_degraded node.run_state['topology_degraded']
     ipaddress node['ipaddress_sync']
     action :add
   else
@@ -1035,9 +1047,13 @@ end
 
 # Allow only s3 onpremise nodes for now..
 # All the managers with s3 form one SeaweedFS cluster
+node.run_state['retired_member_ips'] = retired_member_ips
 seaweedfs_config 'Configure S3 (seaweedfs)' do
   managers_with_s3 node['redborder']['managers_per_services']['s3']
   cluster_info node['redborder']['cluster_info'].to_hash if node['redborder']['cluster_info']
+  topology_degraded node.run_state['topology_degraded']
+  # Masters and replication only shrink on their own for retired managers
+  retired_ips node.run_state['retired_member_ips']
   ipaddress node['ipaddress_sync']
   access_key_id s3_secrets['s3_access_key_id']
   secret_key_id s3_secrets['s3_secret_key_id']

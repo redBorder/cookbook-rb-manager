@@ -1,6 +1,18 @@
 cookbook-rb-manager CHANGELOG
 ===============
 
+## 13.3.0
+
+  - Miguel Negrón
+    - [7e5c785] Merge pull request #492 from redBorder/improvement/#27592_cluster_members
+  - manegron
+    - [7e5c785] Merge pull request #492 from redBorder/improvement/#27592_cluster_members
+    - [3fc608b] Keep the keepalived configuration when the topology is degraded
+    - [efd83df] Move the begin/rescue blocks of cluster members to methods (cookstyle)
+    - [a7f1b06] Replace the /etc/hosts line of a manager when its sync address changes
+    - [a9fa950] Pass the sync addresses of the retired members to seaweedfs
+    - [779e0d8] Keep cluster membership in the cluster_members data bag
+
 ## 13.2.0
 
   - Juan Soto
