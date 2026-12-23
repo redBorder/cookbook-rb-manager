@@ -44,14 +44,5 @@ module RbManager
         end
       end
     end
-
-    # opscode-erchef unit installed in this node: only in the chef-server primary (#27577).
-    # If systemctl cannot tell, the answer is yes (as before)
-    def erchef_installed?
-      out = shell_out('systemctl', 'show', '-p', 'LoadState', '--value', 'opscode-erchef.service')
-      out.exitstatus != 0 || out.stdout.strip != 'not-found'
-    rescue StandardError
-      true
-    end
   end
 end

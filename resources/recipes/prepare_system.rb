@@ -4,9 +4,19 @@
 # License:: Affero General Public License, Version 3
 
 extend RbManager::Helpers
+extend CincServer::Helpers
 
 # Set services_group related with the node mode (core, full, ...)
 node['redborder']['services_group'][node['redborder']['mode']].each { |s| node.default['redborder']['services'][s] = true }
+
+# Only the chef-server primary runs erchef (#27577). chef-server comes in the services group of the
+# mode, but in the other managers it is disabled: no erchef upstream, erchef.service name, memory nor
+# cgroup for it there (managers_per_services, cluster_hosts, memory_services). A node whose role is
+# unknown keeps it, nothing changes there (see chef_server_role)
+if node['redborder']['services']['chef-server']
+  node.run_state['chef_server_role'] = chef_server_role
+  node.default['redborder']['services']['chef-server'] = false if node.run_state['chef_server_role'] == :secondary
+end
 
 node.run_state['cluster_installed'] = File.exist?('/etc/redborder/cluster-installed.txt')
 
@@ -202,11 +212,7 @@ node.default['redborder']['manager']['hd_services_current'] = harddisk_services(
 # getting total system memory less 10% reserved by system
 sysmem_total = (node['memory']['total'].to_i * 0.90).to_i
 # node attributes related with memory are changed inside the function to have simplicity using recursivity
-# Only the chef-server primary has erchef (#27577): in the other managers chef-server gets no memory
-# (nor cgroup drop-in) and its share goes to the other services
-memory_excluded_services = []
-memory_excluded_services << 'chef-server' unless erchef_installed?
-memory_services(sysmem_total, memory_excluded_services)
+memory_services(sysmem_total)
 
 # License
 modules = %w(ips flow monitor location api malware vault)

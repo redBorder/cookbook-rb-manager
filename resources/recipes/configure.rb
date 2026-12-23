@@ -98,8 +98,10 @@ rescue
   s3_malware_secrets = {}
 end
 
+# Also in the chef-server secondaries (chef-server disabled in prepare_system): :add keeps their
+# opscode-* services disabled and their runit leftovers unlinked
 cinc_server_config 'Configure chef services' do
-  if manager_services['chef-server']
+  if manager_services['chef-server'] || node.run_state['chef_server_role'] == :secondary
     memory node['redborder']['memory_services']['chef-server']['memory']
     postgresql false
     postgresql_memory node['redborder']['memory_services']['postgresql']['memory']
