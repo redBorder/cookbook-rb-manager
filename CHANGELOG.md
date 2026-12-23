@@ -1,6 +1,20 @@
 cookbook-rb-manager CHANGELOG
 ===============
 
+## 13.0.0
+
+  - Miguel Negrón
+    - [a443c94] Merge pull request #482 from redBorder/improvement/#27292_remove_consul
+  - manegron
+    - [a443c94] Merge pull request #482 from redBorder/improvement/#27292_remove_consul
+    - [7116bcb] Merge branch 'development' into improvement/#27292_remove_consul
+    - [2923107] Merge branch 'development' into improvement/#27292_remove_consul
+    - [9b68de3] Merge with development
+    - [3d403bd] Merge with development
+    - [e23ac1c] Create backups of hosts file before update
+    - [b937019] Only add to etc/hosts service that are active
+    - [110ac8f] Remove consul dependencies
+
 ## 12.6.0
 
   - manegron
