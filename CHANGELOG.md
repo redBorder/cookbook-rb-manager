@@ -1,6 +1,12 @@
 cookbook-rb-manager CHANGELOG
 ===============
 
+## 13.2.0
+
+  - Juan Soto
+    - [1547da7] Configure redborder-syslog2kafka and keep rsyslog local when it is enabled
+    - [e11a728] Add redborder-syslog2kafka service, virtual ip and UDP/TCP 514 balancing
+
 ## 13.1.0
 
   - Miguel Negrón
