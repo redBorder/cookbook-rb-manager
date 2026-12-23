@@ -68,7 +68,8 @@ end
 # get cluster domain
 node.default['redborder']['cdomain'] = File.read('/etc/redborder/cdomain').chomp
 
-# get managers information(name, ip, services...)
+# get managers information(name, ip, services...): the members of the cluster (cluster_members
+# data bag, last known good list in /etc/redborder/cluster_members.json), in member id order
 node.default['redborder']['cluster_info'] = get_cluster_info
 
 # manager services
@@ -124,6 +125,13 @@ node.run_state['namespaces'] = get_namespaces
 
 node.run_state['managers'] = get_managers_all
 
+# The topology could not be read completely this run (cluster_members.rb): zookeeper, seaweedfs
+# and keepalived keep the one they have
+node.run_state['topology_degraded'] = topology_degraded?
+node.default['redborder']['cluster_members']['ids'] = cluster_member_ids
+node.default['redborder']['cluster_members']['degraded'] = topology_degraded?
+node.default['redborder']['cluster_members']['reasons'] = cluster_members['reasons']
+
 # keepalived
 # Update keepalived status
 node.run_state['has_balanced_service_enable'] = false
@@ -170,7 +178,16 @@ webui_hosts = node['redborder']['managers_per_services']['webui'].map { |z| "#{z
 node.default['redborder']['webui']['hosts'] = webui_hosts
 node.run_state['auth_token'] = get_api_auth_token if File.exist?('/etc/redborder/cluster-installed.txt')
 
-erchef_hosts = node['redborder']['managers_per_services']['chef-server'].map { |z| "#{z}.#{node['redborder']['cdomain']}" if node['redborder']['cdomain'] }
+# erchef upstream of nginx: only the managers that run erchef (the chef-server primary, #27577),
+# the same ones as the erchef name of /etc/hosts (cluster_hosts.rb). If none reports it running,
+# every chef-server manager, as before
+chef_servers = node['redborder']['managers_per_services']['chef-server'].to_a
+erchef_managers = chef_servers.select { |m| service_running?('chef-server', m, node['redborder']['cluster_info'][m]) }
+if erchef_managers.empty? && !chef_servers.empty?
+  Chef::Log.warn("No chef-server manager reports erchef running: nginx uses all of them (#{chef_servers.join(', ')})")
+  erchef_managers = chef_servers
+end
+erchef_hosts = erchef_managers.map { |z| "#{z}.#{node['redborder']['cdomain']}" if node['redborder']['cdomain'] }
 node.default['redborder']['erchef']['hosts'] = erchef_hosts
 
 http2k_hosts = node['redborder']['managers_per_services']['http2k'].map { |z| "#{z}.#{node['redborder']['cdomain']}" if node['redborder']['cdomain'] }
