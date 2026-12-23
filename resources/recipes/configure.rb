@@ -1038,10 +1038,13 @@ end
 
 # Allow only s3 onpremise nodes for now..
 # All the managers with s3 form one SeaweedFS cluster
+node.run_state['retired_member_ips'] = retired_member_ips
 seaweedfs_config 'Configure S3 (seaweedfs)' do
   managers_with_s3 node['redborder']['managers_per_services']['s3']
   cluster_info node['redborder']['cluster_info'].to_hash if node['redborder']['cluster_info']
   topology_degraded node.run_state['topology_degraded']
+  # Masters and replication only shrink on their own for retired managers
+  retired_ips node.run_state['retired_member_ips']
   ipaddress node['ipaddress_sync']
   access_key_id s3_secrets['s3_access_key_id']
   secret_key_id s3_secrets['s3_secret_key_id']

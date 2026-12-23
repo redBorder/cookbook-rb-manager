@@ -48,6 +48,14 @@ module RbManager
       cluster_members['degraded']
     end
 
+    # Sync addresses of the retired members (every retired item, also of a name that joined again),
+    # without the ones an active member uses now. Consumers that only shrink on retires
+    # (seaweedfs) use them
+    def retired_member_ips
+      active_ips = cluster_members['members'].map { |m| m['ipaddress_sync'] }
+      (cluster_members['retired'] || []).map { |m| m['ipaddress_sync'] }.compact.uniq - active_ips
+    end
+
     private
 
     def compute_cluster_members
@@ -72,7 +80,8 @@ module RbManager
       unless reasons.empty?
         Chef::Log.warn("Cluster topology degraded, the topology of zookeeper, seaweedfs and keepalived is kept: #{reasons.join('; ')}")
       end
-      { 'members' => members.values.sort_by { |m| m['member_id'] || Float::INFINITY }, 'degraded' => !reasons.empty?, 'reasons' => reasons }
+      { 'members' => members.values.sort_by { |m| m['member_id'] || Float::INFINITY }, 'degraded' => !reasons.empty?, 'reasons' => reasons,
+        'retired' => @retired_members || [] }
     end
 
     # { name => member } of the data bag ({} if it does not exist), nil if it cannot be read. When a
@@ -82,6 +91,7 @@ module RbManager
       # the data bag does not exist yet (first run after the upgrade)
       items = Chef::DataBag.load(ClusterMembers::BAG).keys.select { |id| id.start_with?(ClusterMembers::PREFIX) }
       members = items.map { |id| normalize_member(Chef::DataBagItem.load(ClusterMembers::BAG, id).raw_data) }.compact
+      @retired_members = members.select { |m| m['state'] == 'retired' }
       members.sort_by { |m| [m['state'] == 'active' ? 1 : 0, m['member_id']] }.map { |m| [m['name'], m] }.to_h
     rescue Net::HTTPClientException => e
       return {} if e.response.code == '404'
