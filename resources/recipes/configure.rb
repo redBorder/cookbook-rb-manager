@@ -16,7 +16,6 @@ virtual_ips_per_ip = node.run_state['virtual_ips_per_ip']
 flow_sensor_in_proxy_nodes = find_sensor_in_proxy_nodes('flow')
 vault_sensor_in_proxy_nodes = find_sensor_in_proxy_nodes('vault')
 user_sensor_map_data = get_user_sensor_map
-is_consul_server = consul_server?
 enables_celery_worker = enables_celery_worker?
 
 # Save previous webui VIP for this run
@@ -80,20 +79,8 @@ rb_firewall_config 'Configure Firewall' do
   )
 end
 
-consul_config 'Configure Consul Server' do
-  cdomain node['redborder']['cdomain']
-  dns_local_ip node['consul']['dns_local_ip']
-
-  if manager_services['consul']
-    confdir node['consul']['confdir']
-    datadir node['consul']['datadir']
-    ipaddress node['ipaddress_sync']
-    is_server is_consul_server
-    action :add
-  else
-    action :remove
-  end
-end
+# Cluster name resolution (/etc/hosts, resolv.conf). It replaces Consul
+include_recipe 'rb-manager::configure_hosts'
 
 s3_secrets = {}
 
@@ -111,17 +98,19 @@ rescue
   s3_malware_secrets = {}
 end
 
+# Also in the chef-server secondaries (chef-server disabled in prepare_system): :add keeps their
+# opscode-* services disabled and their runit leftovers unlinked
 cinc_server_config 'Configure chef services' do
-  if manager_services['chef-server']
+  if manager_services['chef-server'] || node.run_state['chef_server_role'] == :secondary
     memory node['redborder']['memory_services']['chef-server']['memory']
     postgresql false
     postgresql_memory node['redborder']['memory_services']['postgresql']['memory']
     chef_active manager_services['chef-server']
     ipaddress node['ipaddress_sync']
     s3_secrets s3_secrets
-    action [:add, :register]
+    action :add
   else
-    action [:remove, :deregister]
+    action :remove
   end
 end
 
@@ -137,9 +126,9 @@ postgresql_config 'Configure postgresql' do
   if manager_services['postgresql'] && external_services&.dig('postgresql') == 'onpremise'
     cdomain node['redborder']['cdomain']
     ipaddress node['ipaddress_sync']
-    action [:add, :register]
+    action :add
   elsif !external_services.nil?
-    action [:remove, :deregister]
+    action :remove
   else
     Chef::Log.warn('Skipped PostgreSQL removal/deregistration due to missing external_services data')
     action :nothing
@@ -182,9 +171,9 @@ zookeeper_config 'Configure Zookeeper' do
     memory node['redborder']['memory_services']['zookeeper']['memory']
     hosts node['redborder']['managers_per_services']['zookeeper']
     ipaddress node['ipaddress_sync']
-    action [:add, :register]
+    action :add
   else
-    action [:remove, :deregister]
+    action :remove
   end
 end
 
@@ -196,9 +185,9 @@ kafka_config 'Configure Kafka' do
     zk_hosts node['redborder']['zookeeper']['zk_hosts']
     host_index node['redborder']['kafka']['host_index']
     ipaddress node['ipaddress_sync']
-    action [:add, :register]
+    action :add
   else
-    action [:remove, :deregister]
+    action :remove
   end
 end
 
@@ -239,9 +228,9 @@ druid_coordinator 'Configure Druid Coordinator' do
     cdomain node['redborder']['cdomain']
     ipaddress node['ipaddress_sync']
     memory_kb node['redborder']['memory_services']['druid-coordinator']['memory']
-    action [:add, :register]
+    action :add
   else
-    action [:remove, :deregister]
+    action :remove
   end
 end
 
@@ -251,9 +240,9 @@ druid_overlord 'Configure Druid Overlord' do
     cdomain node['redborder']['cdomain']
     ipaddress node['ipaddress_sync']
     memory_kb node['redborder']['memory_services']['druid-overlord']['memory']
-    action [:add, :register]
+    action :add
   else
-    action [:remove, :deregister]
+    action :remove
   end
 end
 
@@ -264,9 +253,9 @@ druid_broker 'Configure Druid Broker' do
     ipaddress node['ipaddress_sync']
     memory_kb node['redborder']['memory_services']['druid-broker']['memory']
     cpu_num node['cpu']['total'].to_i
-    action [:add, :register]
+    action :add
   else
-    action [:remove, :deregister]
+    action :remove
   end
 end
 
@@ -277,9 +266,9 @@ druid_middlemanager 'Configure Druid MiddleManager' do
     ipaddress node['ipaddress_sync']
     memory_kb node['redborder']['memory_services']['druid-middlemanager']['memory']
     s3_secrets s3_secrets
-    action [:add, :register]
+    action :add
   else
-    action [:remove, :deregister]
+    action :remove
   end
 end
 
@@ -291,9 +280,9 @@ druid_historical 'Configure Druid Historical' do
     memory_kb node['redborder']['memory_services']['druid-historical']['memory']
     maxsize node['redborder']['manager']['hd_services_current']['druid-historical'].to_i
     cpu_num node['cpu']['total'].to_i
-    action [:add, :register]
+    action :add
   else
-    action [:remove, :deregister]
+    action :remove
   end
 end
 
@@ -301,9 +290,9 @@ rb_druid_indexer_config 'Configure Rb Druid Indexer' do
   if manager_services['rb-druid-indexer']
     zk_hosts node['redborder']['managers_per_services']['zookeeper']
     tasks node.default['redborder']['druid-indexer-tasks']
-    action [:add, :register]
+    action :add
   else
-    action [:remove, :deregister]
+    action :remove
   end
 end
 
@@ -316,9 +305,9 @@ druid_indexer 'Configure Druid Indexer' do
     cpu_num node['cpu']['total'].to_i
     tasks node.default['redborder']['druid-indexer-tasks']
     s3_secrets s3_secrets
-    action [:add, :register]
+    action :add
   else
-    action [:remove, :deregister]
+    action :remove
   end
 end
 
@@ -329,18 +318,18 @@ druid_router 'Configure Druid Router' do
     memory_kb node['redborder']['memory_services']['druid-router']['memory']
     cpu_num node['cpu']['total'].to_i
     ipaddress node['ipaddress_sync']
-    action [:add, :register]
+    action :add
   else
-    action [:remove, :deregister]
+    action :remove
   end
 end
 
 memcached_config 'Configure Memcached' do
   if manager_services['memcached']
     ipaddress node['ipaddress_sync']
-    action [:add, :register]
+    action :add
   else
-    action [:remove, :deregister]
+    action :remove
   end
 end
 
@@ -385,19 +374,20 @@ end
 # rb-scanner engine (redborder-scanner): the webui runs it on the manager to
 # scan from the scanner sensors that hang from a domain (no daemon)
 rbscanner_config 'Configure redborder-scanner' do
+  engine_group 'webui'
   if manager_services['webui']
-    action [:add, :deregister]
+    action :add
   else
-    action [:remove, :deregister]
+    action :remove
   end
 end
 
 nginx_config 'Configure Nginx' do
   if manager_services['nginx']
     cdomain node['redborder']['cdomain']
-    action [:add, :register]
+    action :add
   else
-    action [:remove, :deregister]
+    action :remove
   end
 end
 
@@ -456,9 +446,9 @@ aerospike_config 'Configure aerospike' do
   if manager_services['aerospike']
     ipaddress node['ipaddress_sync']
     aerospike_ips node['redborder']['aerospike']['ips']
-    action [:add, :register]
+    action :add
   else
-    action [:remove, :deregister]
+    action :remove
   end
 end
 
@@ -477,9 +467,9 @@ drill_config 'Configure drill' do
   ipaddress_sync node['ipaddress_sync']
   drill_secrets drill_secrets
   if manager_services['drill']
-    action [:add, :register]
+    action :add
   else
-    action [:remove, :deregister]
+    action :remove
   end
 end
 
@@ -498,9 +488,9 @@ webui_config 'Configure WebUI' do
     aerospike_ips node['redborder']['aerospike']['ips']
     aerospike_port node['aerospike']['port']
     drill_port node['drill']['port']
-    action [:add, :register, :configure_rsa]
+    action [:add, :configure_rsa]
   else
-    action [:remove, :deregister]
+    action :remove
   end
 end
 
@@ -523,15 +513,16 @@ http2k_config 'Configure Http2k' do
     port node['redborder']['http2k']['port']
     proxy_nodes node.run_state['sensors_info']['proxy-sensor']
     ips_nodes node.run_state['sensors_info']['ips-sensor']
+    ipsv2_nodes node.run_state['sensors_info']['ipsv2-sensor']
     ipsg_nodes node.run_state['sensors_info']['ipsg-sensor']
     ipscp_nodes node.run_state['sensors_info']['ipscp-sensor']
     intrusion_nodes node.run_state['sensors_info']['intrusion-sensor']
     intrusioncp_nodes node.run_state['sensors_info']['intrusioncp-sensor']
     organizations node.run_state['organizations']
     locations_list node['redborder']['locations']
-    action [:add, :register]
+    action :add
   else
-    action [:remove, :deregister]
+    action :remove
   end
 end
 
@@ -553,9 +544,9 @@ rb_netflow2kafka_config 'Configure redborder-netflow2kafka' do
   if manager_services['redborder-netflow2kafka']
     sensors node.run_state['sensors_info']['flow-sensor']
     memory node['redborder']['memory_services']['redborder-netflow2kafka']['memory']
-    action [:add, :register]
+    action :add
   else
-    action [:remove, :deregister]
+    action :remove
   end
 end
 
@@ -568,9 +559,9 @@ rb_sflow2kafka_config 'Configure redborder-sflow2kafka' do
     kafka_hosts node['redborder']['managers_per_services']['kafka']
     sflow2kafka_ip sflow2kafka_ip || node['ipaddress']
     memory node['redborder']['memory_services']['redborder-sflow2kafka']['memory']
-    action [:add, :register]
+    action :add
   else
-    action [:remove, :deregister]
+    action :remove
   end
 end
 
@@ -587,9 +578,9 @@ redis_config 'Configure redis' do
     redis_hosts node['redborder']['managers_per_services']['redis']
     redis_secrets redis_secrets
     cdomain node['redborder']['cdomain']
-    action [:add, :register]
+    action :add
   else
-    action [:remove, :deregister]
+    action :remove
   end
 end
 
@@ -682,9 +673,9 @@ airflow_scheduler 'Configure Airflow Scheduler' do
   if manager_services['airflow-scheduler']
     ipaddress_sync node['ipaddress_sync']
     scheduler_port node['airflow']['scheduler_port']
-    action [:add, :register]
+    action :add
   else
-    action [:remove, :deregister]
+    action :remove
   end
 end
 
@@ -692,9 +683,9 @@ airflow_dag_processor 'Configure Airflow Dag Processor' do
   if manager_services['airflow-dag-processor']
     ipaddress_sync node['ipaddress_sync']
     dag_processor_port node['airflow']['dag_processor_port']
-    action [:add, :register]
+    action :add
   else
-    action [:remove, :deregister]
+    action :remove
   end
 end
 
@@ -702,9 +693,9 @@ airflow_triggerer 'Configure Airflow Triggerer' do
   if manager_services['airflow-triggerer']
     ipaddress_sync node['ipaddress_sync']
     triggerer_port node['airflow']['triggerer_port']
-    action [:add, :register]
+    action :add
   else
-    action [:remove, :deregister]
+    action :remove
   end
 end
 
@@ -712,9 +703,9 @@ airflow_webserver 'Configure Airflow Webserver' do
   if manager_services['airflow-webserver']
     ipaddress_mgt node['ipaddress']
     web_port node['airflow']['web_port']
-    action [:add, :register]
+    action :add
   else
-    action [:remove, :deregister]
+    action :remove
   end
 end
 
@@ -734,9 +725,9 @@ cape_config 'Configure cape' do
     cape_result_server_ip node['cape']['result_server_ip']
     cape_result_server_port node['cape']['result_server_port']
     cape_min_freespace node['cape']['min_freespace']
-    action [:add, :register]
+    action :add
   else
-    action [:remove, :deregister]
+    action :remove
   end
 end
 
@@ -747,18 +738,6 @@ execute 'enable_crb_repo' do
 end
 
 # logstash has been replaced by redborder-vortex: clean up nodes upgraded from older versions
-execute 'Deregister logstash service in consul' do
-  command "curl -X PUT http://localhost:8500/v1/agent/service/deregister/logstash-#{node['hostname']} &>/dev/null"
-  ignore_failure true
-  only_if { node['logstash'] && node['logstash']['registered'] }
-  notifies :run, 'ruby_block[unset_logstash_registered]', :immediately
-end
-
-ruby_block 'unset_logstash_registered' do
-  block { node.normal['logstash']['registered'] = false }
-  action :nothing
-end
-
 service 'logstash' do
   ignore_failure true
   action [:stop, :disable]
@@ -824,9 +803,9 @@ rb_vortex_config 'Configure redborder-vortex' do
     redis_secrets redis_secrets
     s3_malware_secrets s3_malware_secrets
     clamscan_enabled manager_services['clamav']
-    action [:add, :register]
+    action :add
   else
-    action [:remove, :deregister]
+    action :remove
   end
 end
 
@@ -842,9 +821,9 @@ rsyslog_config 'Configure rsyslog' do
     vault_nodes node.run_state['sensors_info_all']['vault-sensor'] + node.run_state['sensors_info_all']['cep-sensor']
     ips_nodes node.run_state['sensors_info_all']['ips-sensor'] + node.run_state['sensors_info_all']['ipsv2-sensor'] + node.run_state['sensors_info_all']['ipscp-sensor']
     remote_input !manager_services['redborder-syslog2kafka']
-    action(manager_services['redborder-syslog2kafka'] ? [:add, :deregister] : [:add, :register])
+    action :add
   else
-    action [:remove, :deregister]
+    action :remove
   end
 end
 
@@ -871,9 +850,9 @@ rbnmsp_config 'Configure redborder-nmsp' do
     proxy_nodes node.run_state['sensors_info_all']['proxy-sensor']
     flow_nodes node.run_state['cluster_sensors_info']['flow-sensor']
     hosts node['redborder']['zookeeper']['zk_hosts']
-    action [:add, :configure_keys, :register]
+    action [:add, :configure_keys]
   else
-    action [:remove, :deregister]
+    action :remove
   end
 end
 
@@ -883,18 +862,18 @@ n2klocd_config 'Configure n2klocd' do
     meraki_nodes node.run_state['sensors_info_all']['meraki-sensor']
     n2klocd_managers node['redborder']['managers_per_services']['n2klocd']
     memory node['redborder']['memory_services']['n2klocd']['memory']
-    action [:add, :register]
+    action :add
   else
-    action [:remove, :deregister]
+    action :remove
   end
 end
 
 rbale_config 'Configure redborder-ale' do
   if manager_services['redborder-ale']
     ale_nodes node.run_state['sensors_info_all']['ale-sensor']
-    action [:add, :register]
+    action :add
   else
-    action [:remove, :deregister]
+    action :remove
   end
 end
 
@@ -902,9 +881,9 @@ rb_reputation_config 'Configure rb-reputation' do
   if manager_services['rb-reputation']
     memory node['redborder']['memory_services']['rb-reputation']['memory']
     aerospike_ips node['redborder']['aerospike']['ips']
-    action [:add, :register]
+    action :add
   else
-    action [:remove, :deregister]
+    action :remove
   end
 end
 
@@ -925,15 +904,15 @@ end
 
 # freeradius_config 'Configure radiusd' do
 #   flow_nodes node.run_state['sensors_info_all']['flow-sensor']
-#   action (manager_services['radiusd'] ? [:config_common, :config_manager, :register] : [:remove, :deregister])
+#   action (manager_services['radiusd'] ? [:config_common, :config_manager] : :remove)
 # end
 
 rbaioutliers_config 'Configure rb-aioutliers' do
   if manager_services['rb-aioutliers']
     s3_secrets s3_secrets
-    action [:add, :register]
+    action :add
   else
-    action [:remove, :deregister]
+    action :remove
   end
 end
 
@@ -960,9 +939,9 @@ rbhub_config 'Configure redborder-hub' do
   registration_token hub_registration['registration_token'].to_s
   hub_hosts node['redborder']['redborder-hub']['hosts']
   if manager_services['redborder-hub']
-    action [:add, :register]
+    action :add
   else
-    action [:remove, :deregister]
+    action :remove
   end
 end
 
@@ -971,9 +950,9 @@ rbcep_config 'Configure redborder-cep' do
     flow_nodes node.run_state['sensors_info_all']['flow-sensor']
     vault_nodes node.run_state['sensors_info_all']['vault-sensor']
     ips_nodes node.run_state['sensors_info_all']['ips-sensor'] + node.run_state['sensors_info_all']['ipsv2-sensor'] + node.run_state['sensors_info_all']['ipscp-sensor']
-    action [:add, :register]
+    action :add
   else
-    action [:remove, :deregister]
+    action :remove
   end
 end
 
@@ -984,9 +963,9 @@ mem2incident_config 'Configure redborder-mem2incident' do
     redis_port node['redis']['port']
     redis_secrets redis_secrets
     auth_token node.run_state['auth_token']
-    action [:add, :register]
+    action :add
   else
-    action [:remove, :deregister]
+    action :remove
   end
 end
 
@@ -1005,9 +984,9 @@ rb_agents_config 'Configure redborder-agents' do
     gemini_api_key redborder_agents_secrets['gemini_api_key']
     ollama_base_url redborder_agents_secrets['ollama_base_url']
     openai_api_key redborder_agents_secrets['openai_api_key']
-    action [:add, :register]
+    action :add
   else
-    action [:remove, :deregister]
+    action :remove
   end
 end
 
@@ -1065,9 +1044,9 @@ seaweedfs_config 'Configure S3 (seaweedfs)' do
   malware_access_key_id s3_malware_secrets['s3_malware_access_key_id'] unless s3_malware_secrets['s3_malware_access_key_id'].nil?
   malware_secret_key_id s3_malware_secrets['s3_malware_secret_key_id'] unless s3_malware_secrets['s3_malware_secret_key_id'].nil?
   if manager_services['s3'] && external_services&.dig('s3') == 'onpremise'
-    action [:add, :add_malware, :register]
+    action [:add, :add_malware]
   elsif !external_services.nil?
-    action [:remove, :deregister]
+    action :remove
   else
     Chef::Log.warn('Skipped SeaweedFS removal/deregistration due to missing external_services data')
     action :nothing
@@ -1164,9 +1143,9 @@ grr_config 'Configure GRR' do
     s3_secrets                        s3_secrets
     s3_host                           s3_secrets['s3_host']
     s3_bucket                         s3_secrets['s3_bucket']
-    action [:add, :register]
+    action :add
   else
-    action [:remove, :deregister]
+    action :remove
   end
 end
 
