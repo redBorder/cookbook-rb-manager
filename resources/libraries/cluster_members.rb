@@ -104,8 +104,15 @@ module RbManager
 
     def normalize_member(data)
       id = data['member_id'].to_i
-      return nil if id <= 0 || data['name'].to_s.empty?
+      return if id <= 0 || data['name'].to_s.empty?
       data.reject { |k, _| %w(id chef_type data_bag).include?(k) }.merge('member_id' => id, 'state' => data['state'] || 'active')
+    end
+
+    # The item member_<id>, normalized; nil if it cannot be loaded
+    def load_member_item(id)
+      normalize_member(Chef::DataBagItem.load(ClusterMembers::BAG, "#{ClusterMembers::PREFIX}#{id}").raw_data)
+    rescue StandardError
+      nil
     end
 
     # Creates the item of this manager if it has none, and keeps its sync address up to date. Each
@@ -136,11 +143,7 @@ module RbManager
           bag[node.name] = member
           return true
         when :conflict
-          owner = begin
-            normalize_member(Chef::DataBagItem.load(ClusterMembers::BAG, "#{ClusterMembers::PREFIX}#{candidate}").raw_data)
-          rescue StandardError
-            nil
-          end
+          owner = load_member_item(candidate)
           if owner && owner['name'] == node.name && owner['state'] == 'active'
             bag[node.name] = owner
             return true
@@ -231,14 +234,16 @@ module RbManager
 
     # { name => N } of the server.N lines of the local zoo.cfg
     def zookeeper_server_ids
-      @zookeeper_server_ids ||= begin
-        File.readlines(ClusterMembers::ZOO_CFG).each_with_object({}) do |line, ids|
-          m = line.match(/^\s*server\.(\d+)\s*=\s*([^.:\s]+)/)
-          ids[m[2]] = m[1].to_i if m
-        end
-      rescue StandardError
-        {}
+      @zookeeper_server_ids ||= read_zookeeper_server_ids
+    end
+
+    def read_zookeeper_server_ids
+      File.readlines(ClusterMembers::ZOO_CFG).each_with_object({}) do |line, ids|
+        m = line.match(/^\s*server\.(\d+)\s*=\s*([^.:\s]+)/)
+        ids[m[2]] = m[1].to_i if m
       end
+    rescue StandardError
+      {}
     end
 
     # Active members: the data bag, plus every member of the last known good list that the data

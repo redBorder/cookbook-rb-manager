@@ -36,12 +36,14 @@ module RbManager
       cache = node.run_state['cluster_member_nodes'] ||= {}
       return cache[name] if cache.key?(name)
 
-      cache[name] = begin
-        Chef::Node.load(name)
-      rescue StandardError => e
-        Chef::Log.warn("cluster members: the node of #{name} could not be loaded: #{e.message}")
-        nil
-      end
+      cache[name] = load_manager_node(name)
+    end
+
+    def load_manager_node(name)
+      Chef::Node.load(name)
+    rescue StandardError => e
+      Chef::Log.warn("cluster members: the node of #{name} could not be loaded: #{e.message}")
+      nil
     end
 
     def cluster_info_entry(mnode)
