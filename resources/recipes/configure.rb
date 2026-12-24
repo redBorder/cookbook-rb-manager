@@ -982,12 +982,7 @@ mem2incident_config 'Configure redborder-mem2incident' do
   end
 end
 
-redborder_agents_secrets = {}
-begin
-  redborder_agents_secrets = data_bag_item('passwords', 'redborder_agents').to_hash
-rescue
-  redborder_agents_secrets = {}
-end
+redborder_agents_secrets = (optional_data_bag_item('passwords', 'redborder_agents') || {}).to_hash
 
 rb_agents_config 'Configure redborder-agents' do
   if manager_services['redborder-agents']
