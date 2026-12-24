@@ -1,6 +1,17 @@
 cookbook-rb-manager CHANGELOG
 ===============
 
+## 13.4.1
+
+  - Miguel Negrón
+    - [99d013f] Merge pull request #495 from redBorder/bugfix/optional_data_bag_item_decrypt
+    - [a48d052] Merge pull request #494 from redBorder/improvement/optional_data_bag_items
+  - manegron
+    - [99d013f] Merge pull request #495 from redBorder/bugfix/optional_data_bag_item_decrypt
+    - [7e82695] Decrypt optional data bag items inside optional_data_bag_item
+    - [a48d052] Merge pull request #494 from redBorder/improvement/optional_data_bag_items
+    - [6c72449] Load optional data bag items without misleading errors
+
 ## 13.4.0
 
   - Miguel Negrón
