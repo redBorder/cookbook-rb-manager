@@ -1,6 +1,14 @@
 cookbook-rb-manager CHANGELOG
 ===============
 
+## 13.4.0
+
+  - Miguel Negrón
+    - [7ee697e] Merge pull request #493 from redBorder/improvement/webui_managers_yml
+  - manegron
+    - [7ee697e] Merge pull request #493 from redBorder/improvement/webui_managers_yml
+    - [a95b9ac] Pass the managers of the cluster to the webui configuration
+
 ## 13.3.0
 
   - Miguel Negrón
