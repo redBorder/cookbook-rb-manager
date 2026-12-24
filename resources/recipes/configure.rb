@@ -500,6 +500,7 @@ webui_config 'Configure WebUI' do
     aerospike_ips node['redborder']['aerospike']['ips']
     aerospike_port node['aerospike']['port']
     drill_port node['drill']['port']
+    managers node['redborder']['managers_list']
     action [:add, :configure_rsa]
   else
     action :remove
