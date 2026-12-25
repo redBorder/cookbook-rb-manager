@@ -5,9 +5,6 @@ cookbook-rb-manager CHANGELOG
 
   - Miguel Negrón
     - [73fdeb6] Merge pull request #500 from redBorder/improvement/zookeeper_one_new_member
-  - manegron
-    - [73fdeb6] Merge pull request #500 from redBorder/improvement/zookeeper_one_new_member
-    - [8eb8051] Let only one manager without ZooKeeper data join the ensemble at a time
 
 ## 13.5.1
 
