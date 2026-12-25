@@ -57,6 +57,27 @@ template '/etc/sysconfig/chef-client' do
             options: node['chef-client']['options'])
 end
 
+# Chef keys: the admin key gives full control of the chef server, and with the data bag secret
+# the passwords data bag can be read. Only root can read them, except the node key and the secret,
+# which the webui also reads (chef_config.yml, settings)
+webui_group = ::File.readlines('/etc/group').any? { |l| l.start_with?('webui:') } ? 'webui' : 'root'
+directory '/etc/chef' do
+  owner 'root'
+  group 'root'
+  mode '0755'
+end
+root_only_keys = %w(/etc/chef/admin.pem /etc/chef/redborder-validator.pem
+                    /etc/cinc-project/admin.pem /etc/cinc-project/redborder-validator.pem)
+webui_keys = %w(/etc/chef/client.pem /etc/chef/encrypted_data_bag_secret)
+(root_only_keys + webui_keys).each do |key|
+  file key do
+    owner 'root'
+    group webui_keys.include?(key) ? webui_group : 'root'
+    mode webui_keys.include?(key) ? '0640' : '0600'
+    only_if { ::File.exist?(key) }
+  end
+end
+
 service 'chef-client' do
   if node['redborder']['services']['chef-client'] && node.run_state['cluster_installed']
     action [:enable, :start]
