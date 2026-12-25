@@ -60,7 +60,13 @@ end
 # Chef keys: the admin key gives full control of the chef server, and with the data bag secret
 # the passwords data bag can be read. Only root can read them, except the node key and the secret,
 # which the webui also reads (chef_config.yml, settings)
-webui_group = ::File.readlines('/etc/group').any? { |l| l.start_with?('webui:') } ? 'webui' : 'root'
+# The group must exist now: on a new node the webui user is created later in this run
+# and the webui (and its rake tasks) would start without access to the keys.
+# Same as rb-scanner and the webui package: the webui user takes this group.
+group 'webui' do
+  system true
+end
+webui_group = 'webui'
 directory '/etc/chef' do
   owner 'root'
   group 'root'
