@@ -155,6 +155,8 @@ node.run_state['managers'] = get_managers_all
 # The topology could not be read completely this run (cluster_members.rb): zookeeper, seaweedfs
 # and keepalived keep the one they have
 node.run_state['topology_degraded'] = topology_degraded?
+# A manager installed again keeps its member item: without zookeeper data it joins as a new member
+forget_zookeeper_sync_without_data if node.run_state['manager_services'] && node.run_state['manager_services']['zookeeper'] && !topology_degraded?
 node.default['redborder']['cluster_members']['ids'] = cluster_member_ids
 node.default['redborder']['cluster_members']['degraded'] = topology_degraded?
 node.default['redborder']['cluster_members']['reasons'] = cluster_members['reasons']
