@@ -104,3 +104,20 @@ cron_d 'create_aerospike_secondary_indexes_daily' do
   ignore_failure true
   command '/usr/lib/redborder/bin/rb_create_aerospike_indexes.sh'
 end
+
+# Also create them now when some are missing (a new manager, or aerospike just
+# enabled), instead of waiting for the cron: without them the webui malware
+# views fail (Index not found). The guard compares the indexes of aerospike
+# with the create_index lines of the script.
+aerospike_indexes_script = '/usr/lib/redborder/bin/rb_create_aerospike_indexes.sh'
+execute 'create_aerospike_secondary_indexes' do
+  command aerospike_indexes_script
+  ignore_failure true
+  only_if do
+    next false unless manager_services['aerospike'] && ::File.exist?(aerospike_indexes_script)
+
+    expected = ::File.readlines(aerospike_indexes_script).count { |l| l.start_with?('create_index ') }
+    sindexes = shell_out('asinfo -v sindex-list', timeout: 10)
+    sindexes.exitstatus.zero? && sindexes.stdout.scan('indexname=').size < expected
+  end
+end
