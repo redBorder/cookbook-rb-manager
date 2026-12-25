@@ -1,6 +1,11 @@
 cookbook-rb-manager CHANGELOG
 ===============
 
+## 13.6.0
+
+  - Miguel Negrón
+    - [73fdeb6] Merge pull request #500 from redBorder/improvement/zookeeper_one_new_member
+
 ## 13.5.1
 
   - Miguel Negrón

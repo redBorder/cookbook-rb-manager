@@ -1,5 +1,6 @@
 require 'json'
 require 'fileutils'
+require 'timeout'
 
 module RbManager
   # Cluster membership (#27592)
@@ -136,7 +137,9 @@ module RbManager
       candidate = preferred || next_member_id(bag, lkg)
 
       ClusterMembers::MAX_ATTEMPTS.times do
-        member = { 'member_id' => candidate, 'name' => node.name, 'ipaddress_sync' => ip, 'joined_at' => Time.now.to_i, 'state' => 'active' }
+        # zookeeper_synced_at nil: a new member, its zookeeper has no data yet (zookeeper_ensemble_ids)
+        member = { 'member_id' => candidate, 'name' => node.name, 'ipaddress_sync' => ip, 'joined_at' => Time.now.to_i, 'state' => 'active',
+                   'zookeeper_synced_at' => nil }
         case create_member(member)
         when :created
           Chef::Log.info("cluster members: #{node.name} joined the cluster as member #{candidate}")
@@ -280,7 +283,93 @@ module RbManager
       read_members_lkg.dig(name, 'info')
     end
 
+    # Ensemble of zookeeper: { name => member_id } of the zookeeper managers that go in zoo.cfg.
+    #
+    # Two or more new managers (their zookeeper has no data) must never be a majority of the
+    # ensemble: they could elect a leader among themselves with an empty state, and the managers
+    # with the data would join it and lose everything (seen when two managers were installed at
+    # the same time on a one-manager cluster). With at most one new member the rest are a
+    # majority, and a member with data always wins the election (highest zxid). So the ensemble
+    # is every member with data plus the new member with the lowest id; the other new members
+    # wait (their zookeeper is stopped) and join one by one in later runs.
+    #
+    # A member has data when its item has zookeeper_synced_at (mark_zookeeper_synced), or when
+    # its item has no zookeeper_synced_at at all: an item of an older cookbook or seeded from an
+    # existing cluster, so a member of the running ensemble. New members are created with nil.
+    def zookeeper_ensemble_ids(zookeeper_managers)
+      members = cluster_members['members'].select { |m| m['member_id'] && zookeeper_managers.include?(m['name']) }
+      synced, pending = members.partition { |m| !m.key?('zookeeper_synced_at') || m['zookeeper_synced_at'] }
+      pending = pending.sort_by { |m| m['member_id'] }
+      waiting = pending.drop(1)
+      unless waiting.empty?
+        Chef::Log.info("zookeeper: #{pending.first['name']} is joining the ensemble, #{waiting.map { |m| m['name'] }.join(', ')} " \
+                       'will join when it has the data')
+      end
+      (synced + pending.first(1)).sort_by { |m| m['member_id'] }.map { |m| [m['name'], m['member_id']] }.to_h
+    end
+
+    # Marks in the item of this manager that its zookeeper has the data of the ensemble: it serves
+    # as leader or follower with its member id, or as standalone when zoo.cfg has only this
+    # manager (the only member: its data is the data of the ensemble). A standalone zookeeper with
+    # any other zoo.cfg does not count: the zookeeper of a new node can run standalone, with the
+    # config of the package and no data, while its zoo.cfg already lists the ensemble
+    def mark_zookeeper_synced
+      mine = own_member_item
+      return if mine.nil? || mine['zookeeper_synced_at']
+
+      mode = zookeeper_four_letter('stat')[/^Mode: (\w+)/, 1]
+      synced = if %w(leader follower).include?(mode)
+                 zookeeper_four_letter('conf')[/^serverId=(\d+)/, 1].to_i == mine['member_id']
+               else
+                 mode == 'standalone' && read_zookeeper_server_ids == { node.name => mine['member_id'] }
+               end
+      return unless synced
+
+      Chef::Log.info("zookeeper: #{node.name} has the data of the ensemble (#{mode})") if save_member(mine.merge('zookeeper_synced_at' => Time.now.to_i))
+    end
+
+    # A manager installed again with the same name keeps its item, but its zookeeper has no data:
+    # it is a new member again until mark_zookeeper_synced
+    def forget_zookeeper_sync_without_data
+      mine = own_member_item
+      return if mine.nil? || !mine['zookeeper_synced_at'] || zookeeper_has_data?
+
+      Chef::Log.warn("zookeeper: #{node.name} has no zookeeper data, it joins the ensemble as a new member")
+      return unless save_member(mine.merge('zookeeper_synced_at' => nil))
+
+      member = cluster_members['members'].find { |m| m['name'] == node.name }
+      member['zookeeper_synced_at'] = nil if member
+    end
+
     private
+
+    def own_member_item
+      id = cluster_member_ids[node.name]
+      id && load_member_item(id)
+    end
+
+    # Answer of a zookeeper four letter word command ('' if zookeeper does not answer)
+    def zookeeper_four_letter(command)
+      require 'socket'
+      Timeout.timeout(5) do
+        TCPSocket.open('127.0.0.1', node['zookeeper'] && node['zookeeper']['port'] || 2181) do |s|
+          s.write(command)
+          s.read.to_s
+        end
+      end
+    rescue StandardError
+      ''
+    end
+
+    # The data dir of zoo.cfg has transactions or a snapshot after the empty one (snapshot.0)
+    def zookeeper_has_data?
+      datadir = File.read(ClusterMembers::ZOO_CFG)[/^\s*dataDir\s*=\s*(\S+)/, 1]
+      return false if datadir.nil?
+
+      Dir.glob("#{datadir}/version-2/{log,snapshot}.*").any? { |f| File.basename(f) != 'snapshot.0' }
+    rescue StandardError
+      false
+    end
 
     def read_members_lkg
       data = JSON.parse(File.read(ClusterMembers::LKG_FILE))
