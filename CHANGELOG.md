@@ -1,6 +1,17 @@
 cookbook-rb-manager CHANGELOG
 ===============
 
+## 13.5.0
+
+  - Miguel Negrón
+    - [cfd9719] Merge pull request #498 from redBorder/bugfix/webui_group_chef_keys
+    - [1644dba] Merge pull request #497 from redBorder/feature/mail_gateway
+  - manegron
+    - [cfd9719] Merge pull request #498 from redBorder/bugfix/webui_group_chef_keys
+    - [1644dba] Merge pull request #497 from redBorder/feature/mail_gateway
+    - [9098152] Create the webui group before restricting the chef keys
+    - [3584527] Configure the managers for the mail gateways
+
 ## 13.4.2
 
   - Miguel Negrón
