@@ -226,6 +226,10 @@ node.default['redborder']['grr-fleetspeak']['hosts'] = grr_fleetspeak_hosts
 rb_aioutliers_hosts = node['redborder']['managers_per_services']['rb-aioutliers'].map { |z| "#{z}.#{node['redborder']['cdomain']}" if node['redborder']['cdomain'] }
 node.default['redborder']['rb-aioutliers']['hosts'] = rb_aioutliers_hosts
 
+# rb-reputation listens in the sync network, where <manager>.<cdomain> resolves
+rb_reputation_hosts = node['redborder']['managers_per_services']['rb-reputation'].map { |z| "#{z}.#{node['redborder']['cdomain']}" if node['redborder']['cdomain'] }
+node.default['redborder']['rb-reputation']['hosts'] = rb_reputation_hosts.compact
+
 aerospike_ips = node['redborder']['cluster_info'].select { |m| node['redborder']['managers_per_services']['aerospike'].include? m }.map { |_, v| v['ipaddress_sync'] }
 node.default['redborder']['aerospike']['ips'] = aerospike_ips
 

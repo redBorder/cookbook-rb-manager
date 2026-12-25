@@ -13,6 +13,7 @@ module RbManager
       has_trap_sensors = !get_sensors_with_role('trap-sensor').empty?
       ips_sensors = get_all_ips_sensors_info
       has_ips_sensors = ips_sensors.any? { |_type, nodes| !nodes.empty? }
+      has_gateway_sensors = !sensors['gateway-sensor'].nil? && !sensors['gateway-sensor'].empty?
 
       vortex_pipelines.push('rbwindow-pipeline') if main_vortex == node.name
       vortex_pipelines.push('apstate-pipeline')
@@ -36,6 +37,7 @@ module RbManager
       vortex_pipelines.push('vault-pipeline')
       vortex_pipelines.push('malware-pipeline')
       vortex_pipelines.push('ips-pipeline') if has_ips_sensors
+      vortex_pipelines.push('mailgw-pipeline') if has_gateway_sensors
 
       if ((has_device_sensors || has_redfish_sensors) && monitor_config.include?('thermal')) || !monitor_sensor_in_proxy_nodes.empty?
         vortex_pipelines.push('redfish-pipeline')

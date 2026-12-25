@@ -426,6 +426,19 @@ nginx_config 'Configure Nginx aioutliers' do
   end
 end
 
+# The mail gateways query rb-reputation and sync their cache through nginx
+nginx_config 'Configure Nginx rb-reputation' do
+  if manager_services['nginx'] && node['redborder']['rb-reputation']['hosts'] && !node['redborder']['rb-reputation']['hosts'].empty?
+    reputation_hosts node['redborder']['rb-reputation']['hosts']
+    service_name 'rb-reputation'
+    action [:configure_certs, :add_rb_reputation]
+  elsif manager_services['nginx']
+    action :remove_rb_reputation
+  else
+    action :nothing
+  end
+end
+
 nginx_config 'Configure Nginx redborder-hub' do
   cdomain node['redborder']['cdomain']
   service_name 'redborder-hub'
@@ -531,6 +544,7 @@ http2k_config 'Configure Http2k' do
     ipscp_nodes node.run_state['sensors_info']['ipscp-sensor']
     intrusion_nodes node.run_state['sensors_info']['intrusion-sensor']
     intrusioncp_nodes node.run_state['sensors_info']['intrusioncp-sensor']
+    gateway_nodes node.run_state['sensors_info']['gateway-sensor']
     organizations node.run_state['organizations']
     locations_list node['redborder']['locations']
     action :add
