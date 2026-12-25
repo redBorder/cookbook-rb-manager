@@ -60,7 +60,13 @@ end
 # Chef keys: the admin key gives full control of the chef server, and with the data bag secret
 # the passwords data bag can be read. Only root can read them, except the node key and the secret,
 # which the webui also reads (chef_config.yml, settings)
-webui_group = ::File.readlines('/etc/group').any? { |l| l.start_with?('webui:') } ? 'webui' : 'root'
+# The group must exist now: on a new node the webui user is created later in this run
+# and the webui (and its rake tasks) would start without access to the keys.
+# Same as rb-scanner and the webui package: the webui user takes this group.
+group 'webui' do
+  system true
+end
+webui_group = 'webui'
 directory '/etc/chef' do
   owner 'root'
   group 'root'
@@ -225,6 +231,10 @@ node.default['redborder']['grr-fleetspeak']['hosts'] = grr_fleetspeak_hosts
 
 rb_aioutliers_hosts = node['redborder']['managers_per_services']['rb-aioutliers'].map { |z| "#{z}.#{node['redborder']['cdomain']}" if node['redborder']['cdomain'] }
 node.default['redborder']['rb-aioutliers']['hosts'] = rb_aioutliers_hosts
+
+# rb-reputation listens in the sync network, where <manager>.<cdomain> resolves
+rb_reputation_hosts = node['redborder']['managers_per_services']['rb-reputation'].map { |z| "#{z}.#{node['redborder']['cdomain']}" if node['redborder']['cdomain'] }
+node.default['redborder']['rb-reputation']['hosts'] = rb_reputation_hosts.compact
 
 aerospike_ips = node['redborder']['cluster_info'].select { |m| node['redborder']['managers_per_services']['aerospike'].include? m }.map { |_, v| v['ipaddress_sync'] }
 node.default['redborder']['aerospike']['ips'] = aerospike_ips
