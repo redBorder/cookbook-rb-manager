@@ -1,6 +1,14 @@
 cookbook-rb-manager CHANGELOG
 ===============
 
+## 13.4.2
+
+  - Miguel Negrón
+    - [f5b65ba] Merge pull request #496 from redBorder/bugfix/chef_keys_permissions
+  - manegron
+    - [f5b65ba] Merge pull request #496 from redBorder/bugfix/chef_keys_permissions
+    - [49c4cce] Restrict the permissions of the chef keys and the data bag secret
+
 ## 13.4.1
 
   - Miguel Negrón
