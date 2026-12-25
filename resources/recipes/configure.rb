@@ -174,19 +174,37 @@ keepalived_config 'Configure keepalived' do
   end
 end
 
+# server.<member id> and myid = member id: stable when managers join or leave. Only one manager
+# without zookeeper data joins the ensemble at a time (zookeeper_ensemble_ids): the other new
+# ones keep zookeeper stopped until it is their turn. With an incomplete topology the ensemble
+# is kept as it is (cookbook-zookeeper)
+zookeeper_managers = node['redborder']['managers_per_services']['zookeeper'].to_a
+zookeeper_ids = zookeeper_ensemble_ids(zookeeper_managers)
+zookeeper_waiting = manager_services['zookeeper'] && !node.run_state['topology_degraded'] && !zookeeper_ids.key?(node.name)
+zookeeper_hosts = node.run_state['topology_degraded'] ? zookeeper_managers : zookeeper_ids.keys
+Chef::Log.info("zookeeper: #{node.name} waits for its turn to join the ensemble, zookeeper stays stopped") if zookeeper_waiting
+
 zookeeper_config 'Configure Zookeeper' do
-  if manager_services['zookeeper']
+  if manager_services['zookeeper'] && !zookeeper_waiting
     port node['zookeeper']['port']
     memory node['redborder']['memory_services']['zookeeper']['memory']
-    hosts node['redborder']['managers_per_services']['zookeeper']
-    # server.<member id> and myid = member id: stable when managers join or leave
-    server_ids node['redborder']['cluster_members']['ids'].to_hash.select { |name, _id| node['redborder']['managers_per_services']['zookeeper'].include?(name) }
+    hosts zookeeper_hosts
+    server_ids node['redborder']['cluster_members']['ids'].to_hash.select { |name, _id| zookeeper_hosts.include?(name) }
     topology_degraded node.run_state['topology_degraded']
     ipaddress node['ipaddress_sync']
     action :add
   else
     action :remove
   end
+end
+
+# The other new managers wait until this one has the data of the ensemble
+# (the block runs in the resource: the helper is called on the recipe)
+recipe = self
+ruby_block 'mark_zookeeper_synced' do
+  block { recipe.mark_zookeeper_synced }
+  ignore_failure true
+  only_if { manager_services['zookeeper'] && !zookeeper_waiting && !node.run_state['topology_degraded'] }
 end
 
 kafka_config 'Configure Kafka' do
