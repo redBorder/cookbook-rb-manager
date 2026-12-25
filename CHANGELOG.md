@@ -1,6 +1,14 @@
 cookbook-rb-manager CHANGELOG
 ===============
 
+## 13.5.1
+
+  - Miguel Negrón
+    - [f835cdf] Merge pull request #499 from redBorder/improvement/create_aerospike_indexes
+  - manegron
+    - [f835cdf] Merge pull request #499 from redBorder/improvement/create_aerospike_indexes
+    - [d8d03b3] Create the missing aerospike indexes in the chef run instead of waiting for the cron
+
 ## 13.5.0
 
   - Miguel Negrón
