@@ -825,6 +825,7 @@ rb_vortex_config 'Configure redborder-vortex' do
     ipaddress_sync node['ipaddress_sync']
     namespaces node.run_state['namespaces']
     vault_nodes node.run_state['sensors_info_all']['vault-sensor']
+    gateway_nodes node.run_state['sensors_info_all']['gateway-sensor']
     proxy_nodes node.run_state['sensors_info_all']['proxy-sensor']
     scanner_nodes node.run_state['sensors_info_all']['scanner-sensor']
     device_nodes node.run_state['sensors_info_all']['device-sensor']
