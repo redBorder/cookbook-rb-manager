@@ -838,6 +838,8 @@ rb_vortex_config 'Configure redborder-vortex' do
     vault_incidents_priority_filter node['redborder']['vault_incidents_priority_filter']
     malware_score_threshold node['redborder']['manager']['malware']['threshold'].to_i
     malware_incidents_priority node['redborder']['manager']['malware']['incidents_priority']
+    mail_incidents [true, 'true', '1'].include?(node['redborder']['manager']['malware']['mail_incidents'])
+    mail_incidents_priority node['redborder']['manager']['malware']['mail_incidents_priority'].to_s.empty? ? 'high' : node['redborder']['manager']['malware']['mail_incidents_priority'].to_s
     reputation_managers node['redborder']['managers_per_services']['rb-reputation']
     vortex_pipelines node.run_state['pipelines']
     split_intrusion_vortex split_intrusion
