@@ -1,6 +1,14 @@
 cookbook-rb-manager CHANGELOG
 ===============
 
+## 13.8.0
+
+  - Miguel Negrón
+    - [50e13e7] Merge pull request #502 from redBorder/feature/threat_intelligence_detections
+  - manegron
+    - [50e13e7] Merge pull request #502 from redBorder/feature/threat_intelligence_detections
+    - [0a74793] Index the threat intelligence detections
+
 ## 13.7.0
 
   - Miguel Negrón
