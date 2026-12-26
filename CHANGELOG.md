@@ -5,9 +5,6 @@ cookbook-rb-manager CHANGELOG
 
   - Miguel Negrón
     - [defed41] Merge pull request #503 from redBorder/bugfix/redborder_reputation_service
-  - manegron
-    - [defed41] Merge pull request #503 from redBorder/bugfix/redborder_reputation_service
-    - [d74af49] Use the systemd unit of the Go rb-reputation
 
 ## 13.8.0
 
