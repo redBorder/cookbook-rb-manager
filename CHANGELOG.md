@@ -5,9 +5,6 @@ cookbook-rb-manager CHANGELOG
 
   - Miguel Negrón
     - [8c56200] Merge pull request #501 from redBorder/feature/mail_quarantine_incidents
-  - manegron
-    - [8c56200] Merge pull request #501 from redBorder/feature/mail_quarantine_incidents
-    - [9461507] Pass the mail incident settings to rb_vortex_config
 
 ## 13.6.0
 
