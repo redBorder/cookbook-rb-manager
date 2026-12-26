@@ -1,6 +1,11 @@
 cookbook-rb-manager CHANGELOG
 ===============
 
+## 13.7.0
+
+  - Miguel Negrón
+    - [8c56200] Merge pull request #501 from redBorder/feature/mail_quarantine_incidents
+
 ## 13.6.0
 
   - Miguel Negrón
