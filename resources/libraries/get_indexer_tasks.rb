@@ -17,6 +17,8 @@ module RbManager
         { task_name: 'rb_trap', feed: 'rb_trap_post' },
         { task_name: 'rb_ti', feed: 'rb_ti_post' },
       ]
+      # Detections of redborder-cep: only when it runs in a manager of the cluster
+      base_tasks << { task_name: 'rb_cep', feed: 'rb_cep_post' } unless Array(managers_per_service['redborder-cep']).empty?
 
       # This was an optimization: if there are no namespaces, monitor pipeline is not active in redborder-vortex.
       # In that case, we should read from the topic rb_monitor instead of rb_monitor_post.
