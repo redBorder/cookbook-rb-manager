@@ -40,6 +40,8 @@ module RbManager
       vortex_pipelines.push('mailgw-pipeline') if has_gateway_sensors
       # Detections of the threat intelligence of the other pipelines
       vortex_pipelines.push('ti-pipeline')
+      # Detections of redborder-cep, when it runs in a manager of the cluster
+      vortex_pipelines.push('cep-pipeline') unless Array(managers_per_service['redborder-cep']).empty?
 
       if ((has_device_sensors || has_redfish_sensors) && monitor_config.include?('thermal')) || !monitor_sensor_in_proxy_nodes.empty?
         vortex_pipelines.push('redfish-pipeline')

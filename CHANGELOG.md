@@ -1,6 +1,13 @@
 cookbook-rb-manager CHANGELOG
 ===============
 
+## 13.9.0
+
+  - Miguel Negrón
+    - [465e3d3] Merge pull request #504 from redBorder/feature/cep_detections
+  - manegron
+    - [c66e6be] Run the cep pipeline and index rb_cep when redborder-cep runs in the cluster
+
 ## 13.8.1
 
   - Miguel Negrón
