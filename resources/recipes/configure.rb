@@ -776,12 +776,6 @@ cape_config 'Configure cape' do
   end
 end
 
-# Add crb repo, needed for cookbook-cape
-execute 'enable_crb_repo' do
-  command 'dnf config-manager --set-enabled crb'
-  not_if 'dnf repolist enabled | grep -q crb'
-end
-
 # logstash has been replaced by redborder-vortex: clean up nodes upgraded from older versions
 service 'logstash' do
   ignore_failure true
