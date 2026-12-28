@@ -1,6 +1,13 @@
 cookbook-rb-manager CHANGELOG
 ===============
 
+## 13.9.2
+
+  - Miguel Negrón
+    - [cf1ca42] Merge pull request #485 from redBorder/bugfix/#27255_avoid_forcing_crb
+  - Felix Lopez Da Silva
+    - [8cf7744] Remove enable crb
+
 ## 13.9.1
 
   - Miguel Negrón
