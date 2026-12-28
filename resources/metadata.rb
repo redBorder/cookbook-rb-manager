@@ -5,7 +5,7 @@ maintainer       'Eneo Tecnología S.L.'
 maintainer_email 'git@redborder.com'
 license          'AGPL-3.0'
 description      'Installs/Configures redborder manager'
-version          '13.9.1'
+version          '13.9.2'
 
 depends 'rb-common'
 depends 'cinc-server'
