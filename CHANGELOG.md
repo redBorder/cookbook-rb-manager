@@ -1,6 +1,13 @@
 cookbook-rb-manager CHANGELOG
 ===============
 
+## 13.9.1
+
+  - Miguel Negrón
+    - [64c5ed2] Merge pull request #505 from redBorder/feature/sbom
+  - manegron
+    - [64c5ed2] Generate the SBOM and the vulnerability report of each release
+
 ## 13.9.0
 
   - Miguel Negrón
