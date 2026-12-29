@@ -117,11 +117,7 @@ if node['redborder']['services']['redborder-vortex']
 end
 
 # get elasticache nodes
-begin
-  elasticache = data_bag_item('rBglobal', 'elasticache')
-rescue
-  elasticache = {}
-end
+elasticache = (optional_data_bag_item('rBglobal', 'elasticache') || {}).to_hash
 
 if !elasticache.empty? && !elasticache['cfg_address'].nil? && !elasticache['cfg_address'].empty? && !elasticache['cfg_port'].nil? && !elasticache['cfg_port'].empty?
   node.default['redborder']['memcached']['server_list'] = getElasticacheNodes(elasticache['cfg_address'], elasticache['cfg_port'])
@@ -296,11 +292,7 @@ hosts_entries.compact.each do |line|
   end
 end
 
-begin
-  postgresql_vip = data_bag_item('rBglobal', 'ipvirtual-internal-postgresql')
-rescue
-  postgresql_vip = {}
-end
+postgresql_vip = (optional_data_bag_item('rBglobal', 'ipvirtual-internal-postgresql') || {}).to_hash
 # set internal virtual ip's in /etc/hosts
 result = set_internal_vip(postgresql_vip['ip'], 'master.postgresql.service')
 if result
