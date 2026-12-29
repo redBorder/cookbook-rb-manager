@@ -1,6 +1,13 @@
 cookbook-rb-manager CHANGELOG
 ===============
 
+## 13.10.3
+
+  - Miguel Negrón
+    - [6c905e3] Merge pull request #509 from redBorder/improvement/#27921_optional_data_bag_items
+  - manegron
+    - [6c905e3] Read the optional data bag items without logging an error when they do not exist
+
 ## 13.10.2
 
   - Miguel Negrón

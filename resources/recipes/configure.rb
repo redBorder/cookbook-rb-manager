@@ -138,11 +138,7 @@ end
 vrrp_secrets = {}
 
 if manager_services['keepalived']
-  begin
-    vrrp_secrets = data_bag_item('passwords', 'vrrp').to_hash
-  rescue
-    vrrp_secrets = {}
-  end
+  vrrp_secrets = (optional_data_bag_item('passwords', 'vrrp') || {}).to_hash
 end
 
 # A degraded topology (cluster_members.rb) can have managers whose node could not be loaded: they
@@ -808,11 +804,7 @@ end
 
 # Configure redborder-vortex
 if manager_services['redborder-vortex']
-  begin
-    split_intrusion = data_bag_item('rBglobal', 'splitintrusion')['logstash']
-  rescue
-    split_intrusion = false
-  end
+  split_intrusion = (optional_data_bag_item('rBglobal', 'splitintrusion') || {})['logstash'] || false
 end
 
 rb_vortex_config 'Configure redborder-vortex' do

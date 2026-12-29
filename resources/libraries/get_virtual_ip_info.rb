@@ -7,11 +7,8 @@ module RbManager
       node['redborder']['manager']['virtual_ips'].each do |type, services|
         virtual_ips[type.to_s] = {}
         services.each do |service|
-          begin
-            virtual_dg = data_bag_item('rBglobal', "ipvirtual-#{type}-#{service['service']}")
-          rescue
-            virtual_dg = {}
-          end
+          # Optional: a service without virtual ip has no item
+          virtual_dg = (optional_data_bag_item('rBglobal', "ipvirtual-#{type}-#{service['service']}") || {}).to_hash
           hash = {}
           hash['ip'] = virtual_dg['ip']
           hash['loadbalance'] = (virtual_dg['loadbalance'].nil? ? true : virtual_dg['loadbalance'])
