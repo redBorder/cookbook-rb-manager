@@ -1,6 +1,13 @@
 cookbook-rb-manager CHANGELOG
 ===============
 
+## 13.10.1
+
+  - Miguel Negrón
+    - [fc7e667] Merge pull request #507 from redBorder/bugfix/#27893_reputation_known_gateways
+  - manegron
+    - [fc7e667] Pass the sensor_uuid of the mail gateways to the nginx of rb-reputation
+
 ## 13.10.0
 
   - Miguel Negrón
