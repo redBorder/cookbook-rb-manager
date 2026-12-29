@@ -215,6 +215,8 @@ kafka_config 'Configure Kafka' do
     zk_hosts node['redborder']['zookeeper']['zk_hosts']
     host_index node['redborder']['kafka']['host_index']
     ipaddress node['ipaddress_sync']
+    # Read once in prepare_system (all_roles): kafka does not load every role again
+    namespaces node.run_state['namespaces'] if respond_to?(:namespaces)
     action :add
   else
     action :remove
@@ -817,7 +819,8 @@ rb_vortex_config 'Configure redborder-vortex' do
     s3_port node['seaweedfs']['s3_port']
     flow_nodes node.run_state['flow_sensors_info']
     ipaddress_sync node['ipaddress_sync']
-    namespaces node.run_state['namespaces']
+    # Read once in prepare_system (all_roles): kafka does not load every role again
+    namespaces node.run_state['namespaces'] if respond_to?(:namespaces)
     vault_nodes node.run_state['sensors_info_all']['vault-sensor']
     gateway_nodes node.run_state['sensors_info_all']['gateway-sensor']
     proxy_nodes node.run_state['sensors_info_all']['proxy-sensor']
