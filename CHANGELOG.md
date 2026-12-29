@@ -1,6 +1,13 @@
 cookbook-rb-manager CHANGELOG
 ===============
 
+## 13.10.2
+
+  - Miguel Negrón
+    - [01e2fab] Merge pull request #508 from redBorder/bugfix/#27912_reputation_empty_sensor_uuid
+  - manegron
+    - [01e2fab] Skip the mail gateways without sensor uuid in the rb-reputation allowlist
+
 ## 13.10.1
 
   - Miguel Negrón
