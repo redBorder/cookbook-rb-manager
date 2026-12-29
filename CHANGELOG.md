@@ -1,6 +1,13 @@
 cookbook-rb-manager CHANGELOG
 ===============
 
+## 13.10.0
+
+  - Miguel Negrón
+    - [4fb539a] Merge pull request #506 from redBorder/improvement/#27872_read_roles_with_search
+  - manegron
+    - [eacb270] Read the Chef roles once per run with a search
+
 ## 13.9.2
 
   - Miguel Negrón
