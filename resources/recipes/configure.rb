@@ -451,7 +451,7 @@ nginx_config 'Configure Nginx rb-reputation' do
   if manager_services['nginx'] && node['redborder']['rb-reputation']['hosts'] && !node['redborder']['rb-reputation']['hosts'].empty?
     reputation_hosts node['redborder']['rb-reputation']['hosts']
     # Only the registered mail gateways, by their sensor_uuid (as http2k)
-    reputation_sensors Array(node.run_state['sensors_info_all']['gateway-sensor']).map { |s| s.dig('redborder', 'sensor_uuid') }.compact.uniq.sort
+    reputation_sensors Array(node.run_state['sensors_info_all']['gateway-sensor']).map { |s| s.dig('redborder', 'sensor_uuid').to_s.strip }.reject(&:empty?).uniq.sort
     service_name 'rb-reputation'
     action [:configure_certs, :add_rb_reputation]
   elsif manager_services['nginx']
