@@ -393,6 +393,8 @@ rbmonitor_config 'Configure redborder-monitor' do
     proxy_nodes node.run_state['sensors_info_all']['proxy-sensor']
     cluster node['redborder']['cluster_info']
     hostip node['redborder']['cluster_info'][name]['ip']
+    # Status of redborder-monitor (errors per sensor) for Monitor of the webui, only in the sync network
+    ipc_address "#{node['ipaddress_sync']}:8480" if node['ipaddress_sync']
     action :add
   else
     action :remove

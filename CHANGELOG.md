@@ -1,6 +1,13 @@
 cookbook-rb-manager CHANGELOG
 ===============
 
+## 13.11.0
+
+  - Miguel Negrón
+    - [466a686] Merge pull request #510 from redBorder/improvement/#27940_monitor_status_tcp
+  - manegron
+    - [3b698a5] Answer the status of redborder-monitor on the sync network
+
 ## 13.10.3
 
   - Miguel Negrón
