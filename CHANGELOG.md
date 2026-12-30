@@ -1,6 +1,13 @@
 cookbook-rb-manager CHANGELOG
 ===============
 
+## 13.12.0
+
+  - Miguel Negrón
+    - [be2205e] Merge pull request #511 from redBorder/improvement/#27955_sudoers_monitor
+  - manegron
+    - [f1aa1a3] Remove the sudoers entries of redborder-monitor
+
 ## 13.11.0
 
   - Miguel Negrón
