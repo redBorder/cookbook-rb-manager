@@ -1,6 +1,13 @@
 cookbook-rb-manager CHANGELOG
 ===============
 
+## 13.12.2
+
+  - Miguel Negrón
+    - [98b56c4] Merge pull request #516 from redBorder/improvement/#28023_actions_node24
+  - manegron
+    - [e2e1df2] Update the pinned actions to their Node 24 versions
+
 ## 13.12.1
 
   - Miguel Negrón
