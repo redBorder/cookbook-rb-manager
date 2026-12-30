@@ -1,6 +1,13 @@
 cookbook-rb-manager CHANGELOG
 ===============
 
+## 13.12.3
+
+  - Miguel Negrón
+    - [6039374] Merge pull request #517 from redBorder/improvement/#28026_cookbook_sbom_deps
+  - manegron
+    - [60b15c9] Add the cookbook dependencies and the installed packages to the SBOM
+
 ## 13.12.2
 
   - Miguel Negrón
