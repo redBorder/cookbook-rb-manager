@@ -1,6 +1,13 @@
 cookbook-rb-manager CHANGELOG
 ===============
 
+## 13.12.1
+
+  - Miguel Negrón
+    - [e0ac463] Merge pull request #512 from redBorder/improvement/#27985_pin_ci_tools
+  - manegron
+    - [6b74e5b] Pin the CI tools and restrict the workflow token
+
 ## 13.12.0
 
   - Miguel Negrón
