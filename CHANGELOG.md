@@ -1,6 +1,13 @@
 cookbook-rb-manager CHANGELOG
 ===============
 
+## 13.12.4
+
+  - Miguel Negrón
+    - [0a6a681] Merge pull request #518 from redBorder/bugfix/#28098_s3cfg_permissions
+  - manegron
+    - [c487066] Make /root/.s3cfg_initial readable only by root
+
 ## 13.12.3
 
   - Miguel Negrón
