@@ -1051,9 +1051,14 @@ rb_chrony_config 'Configure Chrony' do
   end
 end
 
+# It has the S3 keys: only root
 template '/root/.s3cfg_initial' do
   source 's3cfg_initial.erb'
   cookbook 'seaweedfs'
+  owner 'root'
+  group 'root'
+  mode '0600'
+  sensitive true
   variables(
     s3_user: s3_secrets['s3_access_key_id'],
     s3_password: s3_secrets['s3_secret_key_id'],
