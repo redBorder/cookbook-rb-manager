@@ -57,6 +57,33 @@ template '/etc/sysconfig/chef-client' do
             options: node['chef-client']['options'])
 end
 
+# Chef keys: the admin key gives full control of the chef server, and with the data bag secret
+# the passwords data bag can be read. Only root can read them, except the node key and the secret,
+# which the webui also reads (chef_config.yml, settings)
+# The group must exist now: on a new node the webui user is created later in this run
+# and the webui (and its rake tasks) would start without access to the keys.
+# Same as rb-scanner and the webui package: the webui user takes this group.
+group 'webui' do
+  system true
+end
+webui_group = 'webui'
+directory '/etc/chef' do
+  owner 'root'
+  group 'root'
+  mode '0755'
+end
+root_only_keys = %w(/etc/chef/admin.pem /etc/chef/redborder-validator.pem
+                    /etc/cinc-project/admin.pem /etc/cinc-project/redborder-validator.pem)
+webui_keys = %w(/etc/chef/client.pem /etc/chef/encrypted_data_bag_secret)
+(root_only_keys + webui_keys).each do |key|
+  file key do
+    owner 'root'
+    group webui_keys.include?(key) ? webui_group : 'root'
+    mode webui_keys.include?(key) ? '0640' : '0600'
+    only_if { ::File.exist?(key) }
+  end
+end
+
 service 'chef-client' do
   if node['redborder']['services']['chef-client'] && node.run_state['cluster_installed']
     action [:enable, :start]
@@ -68,7 +95,8 @@ end
 # get cluster domain
 node.default['redborder']['cdomain'] = File.read('/etc/redborder/cdomain').chomp
 
-# get managers information(name, ip, services...)
+# get managers information(name, ip, services...): the members of the cluster (cluster_members
+# data bag, last known good list in /etc/redborder/cluster_members.json), in member id order
 node.default['redborder']['cluster_info'] = get_cluster_info
 
 # manager services
@@ -89,11 +117,7 @@ if node['redborder']['services']['redborder-vortex']
 end
 
 # get elasticache nodes
-begin
-  elasticache = data_bag_item('rBglobal', 'elasticache')
-rescue
-  elasticache = {}
-end
+elasticache = (optional_data_bag_item('rBglobal', 'elasticache') || {}).to_hash
 
 if !elasticache.empty? && !elasticache['cfg_address'].nil? && !elasticache['cfg_address'].empty? && !elasticache['cfg_port'].nil? && !elasticache['cfg_port'].empty?
   node.default['redborder']['memcached']['server_list'] = getElasticacheNodes(elasticache['cfg_address'], elasticache['cfg_port'])
@@ -123,6 +147,15 @@ node.run_state['cluster_sensors_info'] = get_cluster_sensors_info
 node.run_state['namespaces'] = get_namespaces
 
 node.run_state['managers'] = get_managers_all
+
+# The topology could not be read completely this run (cluster_members.rb): zookeeper, seaweedfs
+# and keepalived keep the one they have
+node.run_state['topology_degraded'] = topology_degraded?
+# A manager installed again keeps its member item: without zookeeper data it joins as a new member
+forget_zookeeper_sync_without_data if node.run_state['manager_services'] && node.run_state['manager_services']['zookeeper'] && !topology_degraded?
+node.default['redborder']['cluster_members']['ids'] = cluster_member_ids
+node.default['redborder']['cluster_members']['degraded'] = topology_degraded?
+node.default['redborder']['cluster_members']['reasons'] = cluster_members['reasons']
 
 # keepalived
 # Update keepalived status
@@ -170,7 +203,16 @@ webui_hosts = node['redborder']['managers_per_services']['webui'].map { |z| "#{z
 node.default['redborder']['webui']['hosts'] = webui_hosts
 node.run_state['auth_token'] = get_api_auth_token if File.exist?('/etc/redborder/cluster-installed.txt')
 
-erchef_hosts = node['redborder']['managers_per_services']['chef-server'].map { |z| "#{z}.#{node['redborder']['cdomain']}" if node['redborder']['cdomain'] }
+# erchef upstream of nginx: only the managers that run erchef (the chef-server primary, #27577),
+# the same ones as the erchef name of /etc/hosts (cluster_hosts.rb). If none reports it running,
+# every chef-server manager, as before
+chef_servers = node['redborder']['managers_per_services']['chef-server'].to_a
+erchef_managers = chef_servers.select { |m| service_running?('chef-server', m, node['redborder']['cluster_info'][m]) }
+if erchef_managers.empty? && !chef_servers.empty?
+  Chef::Log.warn("No chef-server manager reports erchef running: nginx uses all of them (#{chef_servers.join(', ')})")
+  erchef_managers = chef_servers
+end
+erchef_hosts = erchef_managers.map { |z| "#{z}.#{node['redborder']['cdomain']}" if node['redborder']['cdomain'] }
 node.default['redborder']['erchef']['hosts'] = erchef_hosts
 
 http2k_hosts = node['redborder']['managers_per_services']['http2k'].map { |z| "#{z}.#{node['redborder']['cdomain']}" if node['redborder']['cdomain'] }
@@ -187,6 +229,10 @@ node.default['redborder']['grr-fleetspeak']['hosts'] = grr_fleetspeak_hosts
 
 rb_aioutliers_hosts = node['redborder']['managers_per_services']['rb-aioutliers'].map { |z| "#{z}.#{node['redborder']['cdomain']}" if node['redborder']['cdomain'] }
 node.default['redborder']['rb-aioutliers']['hosts'] = rb_aioutliers_hosts
+
+# rb-reputation listens in the sync network, where <manager>.<cdomain> resolves
+rb_reputation_hosts = node['redborder']['managers_per_services']['rb-reputation'].map { |z| "#{z}.#{node['redborder']['cdomain']}" if node['redborder']['cdomain'] }
+node.default['redborder']['rb-reputation']['hosts'] = rb_reputation_hosts.compact
 
 aerospike_ips = node['redborder']['cluster_info'].select { |m| node['redborder']['managers_per_services']['aerospike'].include? m }.map { |_, v| v['ipaddress_sync'] }
 node.default['redborder']['aerospike']['ips'] = aerospike_ips
@@ -236,18 +282,17 @@ hosts_entries = node.run_state['managers'].map do |m|
   end
 end
 
-hosts_entries.each do |line|
+hosts_entries.compact.each do |line|
+  ip, fqdn = line.split
+  # A manager reinstalled with another sync address: its previous line goes away, or that one
+  # would still be the one resolved (the first one). Only "<ip> <fqdn>" lines, as these ones
   execute "Add #{line} to /etc/hosts" do
-    command "echo '#{line}' >> /etc/hosts"
-    not_if "grep -q '^#{line}' /etc/hosts"
+    command "sed -i -E '/^[0-9.]+[[:space:]]+#{Regexp.escape(fqdn)}[[:space:]]*$/d' /etc/hosts && echo '#{line}' >> /etc/hosts"
+    not_if "grep -qE '^#{Regexp.escape(ip)}[[:space:]]+#{Regexp.escape(fqdn)}[[:space:]]*$' /etc/hosts"
   end
 end
 
-begin
-  postgresql_vip = data_bag_item('rBglobal', 'ipvirtual-internal-postgresql')
-rescue
-  postgresql_vip = {}
-end
+postgresql_vip = (optional_data_bag_item('rBglobal', 'ipvirtual-internal-postgresql') || {}).to_hash
 # set internal virtual ip's in /etc/hosts
 result = set_internal_vip(postgresql_vip['ip'], 'master.postgresql.service')
 if result

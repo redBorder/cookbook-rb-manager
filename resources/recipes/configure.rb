@@ -138,15 +138,20 @@ end
 vrrp_secrets = {}
 
 if manager_services['keepalived']
-  begin
-    vrrp_secrets = data_bag_item('passwords', 'vrrp').to_hash
-  rescue
-    vrrp_secrets = {}
-  end
+  vrrp_secrets = (optional_data_bag_item('passwords', 'vrrp') || {}).to_hash
 end
 
+# A degraded topology (cluster_members.rb) can have managers whose node could not be loaded: they
+# come from the last known good list without their attributes (network, services). keepalived
+# keeps the configuration it has (priorities, virtual servers) until the topology is complete
+keep_keepalived = manager_services['keepalived'] && node.run_state['topology_degraded'] &&
+                  File.exist?('/etc/keepalived/keepalived.conf')
+Chef::Log.warn('keepalived: incomplete cluster topology, the current configuration is kept') if keep_keepalived
+
 keepalived_config 'Configure keepalived' do
-  if manager_services['keepalived']
+  if keep_keepalived
+    action :nothing
+  elsif manager_services['keepalived']
     vrrp_secrets vrrp_secrets
     virtual_ips virtual_ips
     virtual_ips_per_ip virtual_ips_per_ip
@@ -165,16 +170,37 @@ keepalived_config 'Configure keepalived' do
   end
 end
 
+# server.<member id> and myid = member id: stable when managers join or leave. Only one manager
+# without zookeeper data joins the ensemble at a time (zookeeper_ensemble_ids): the other new
+# ones keep zookeeper stopped until it is their turn. With an incomplete topology the ensemble
+# is kept as it is (cookbook-zookeeper)
+zookeeper_managers = node['redborder']['managers_per_services']['zookeeper'].to_a
+zookeeper_ids = zookeeper_ensemble_ids(zookeeper_managers)
+zookeeper_waiting = manager_services['zookeeper'] && !node.run_state['topology_degraded'] && !zookeeper_ids.key?(node.name)
+zookeeper_hosts = node.run_state['topology_degraded'] ? zookeeper_managers : zookeeper_ids.keys
+Chef::Log.info("zookeeper: #{node.name} waits for its turn to join the ensemble, zookeeper stays stopped") if zookeeper_waiting
+
 zookeeper_config 'Configure Zookeeper' do
-  if manager_services['zookeeper']
+  if manager_services['zookeeper'] && !zookeeper_waiting
     port node['zookeeper']['port']
     memory node['redborder']['memory_services']['zookeeper']['memory']
-    hosts node['redborder']['managers_per_services']['zookeeper']
+    hosts zookeeper_hosts
+    server_ids node['redborder']['cluster_members']['ids'].to_hash.select { |name, _id| zookeeper_hosts.include?(name) }
+    topology_degraded node.run_state['topology_degraded']
     ipaddress node['ipaddress_sync']
     action :add
   else
     action :remove
   end
+end
+
+# The other new managers wait until this one has the data of the ensemble
+# (the block runs in the resource: the helper is called on the recipe)
+recipe = self
+ruby_block 'mark_zookeeper_synced' do
+  block { recipe.mark_zookeeper_synced }
+  ignore_failure true
+  only_if { manager_services['zookeeper'] && !zookeeper_waiting && !node.run_state['topology_degraded'] }
 end
 
 kafka_config 'Configure Kafka' do
@@ -185,6 +211,8 @@ kafka_config 'Configure Kafka' do
     zk_hosts node['redborder']['zookeeper']['zk_hosts']
     host_index node['redborder']['kafka']['host_index']
     ipaddress node['ipaddress_sync']
+    # Read once in prepare_system (all_roles): kafka does not load every role again
+    namespaces node.run_state['namespaces'] if respond_to?(:namespaces)
     action :add
   else
     action :remove
@@ -365,6 +393,8 @@ rbmonitor_config 'Configure redborder-monitor' do
     proxy_nodes node.run_state['sensors_info_all']['proxy-sensor']
     cluster node['redborder']['cluster_info']
     hostip node['redborder']['cluster_info'][name]['ip']
+    # Status of redborder-monitor (errors per sensor) for Monitor of the webui, only in the sync network
+    ipc_address "#{node['ipaddress_sync']}:8480" if node['ipaddress_sync']
     action :add
   else
     action :remove
@@ -409,6 +439,21 @@ nginx_config 'Configure Nginx aioutliers' do
     action [:configure_certs, :add_aioutliers]
   elsif manager_services['nginx']
     action :remove_aioutliers
+  else
+    action :nothing
+  end
+end
+
+# The mail gateways query rb-reputation and sync their cache through nginx
+nginx_config 'Configure Nginx rb-reputation' do
+  if manager_services['nginx'] && node['redborder']['rb-reputation']['hosts'] && !node['redborder']['rb-reputation']['hosts'].empty?
+    reputation_hosts node['redborder']['rb-reputation']['hosts']
+    # Only the registered mail gateways, by their sensor_uuid (as http2k)
+    reputation_sensors Array(node.run_state['sensors_info_all']['gateway-sensor']).map { |s| s.dig('redborder', 'sensor_uuid').to_s.strip }.reject(&:empty?).uniq.sort
+    service_name 'rb-reputation'
+    action [:configure_certs, :add_rb_reputation]
+  elsif manager_services['nginx']
+    action :remove_rb_reputation
   else
     action :nothing
   end
@@ -488,6 +533,7 @@ webui_config 'Configure WebUI' do
     aerospike_ips node['redborder']['aerospike']['ips']
     aerospike_port node['aerospike']['port']
     drill_port node['drill']['port']
+    managers node['redborder']['managers_list']
     action [:add, :configure_rsa]
   else
     action :remove
@@ -518,6 +564,7 @@ http2k_config 'Configure Http2k' do
     ipscp_nodes node.run_state['sensors_info']['ipscp-sensor']
     intrusion_nodes node.run_state['sensors_info']['intrusion-sensor']
     intrusioncp_nodes node.run_state['sensors_info']['intrusioncp-sensor']
+    gateway_nodes node.run_state['sensors_info']['gateway-sensor']
     organizations node.run_state['organizations']
     locations_list node['redborder']['locations']
     action :add
@@ -731,12 +778,6 @@ cape_config 'Configure cape' do
   end
 end
 
-# Add crb repo, needed for cookbook-cape
-execute 'enable_crb_repo' do
-  command 'dnf config-manager --set-enabled crb'
-  not_if 'dnf repolist enabled | grep -q crb'
-end
-
 # logstash has been replaced by redborder-vortex: clean up nodes upgraded from older versions
 service 'logstash' do
   ignore_failure true
@@ -765,11 +806,7 @@ end
 
 # Configure redborder-vortex
 if manager_services['redborder-vortex']
-  begin
-    split_intrusion = data_bag_item('rBglobal', 'splitintrusion')['logstash']
-  rescue
-    split_intrusion = false
-  end
+  split_intrusion = (optional_data_bag_item('rBglobal', 'splitintrusion') || {})['logstash'] || false
 end
 
 rb_vortex_config 'Configure redborder-vortex' do
@@ -778,8 +815,10 @@ rb_vortex_config 'Configure redborder-vortex' do
     s3_port node['seaweedfs']['s3_port']
     flow_nodes node.run_state['flow_sensors_info']
     ipaddress_sync node['ipaddress_sync']
-    namespaces node.run_state['namespaces']
+    # Read once in prepare_system (all_roles): kafka does not load every role again
+    namespaces node.run_state['namespaces'] if respond_to?(:namespaces)
     vault_nodes node.run_state['sensors_info_all']['vault-sensor']
+    gateway_nodes node.run_state['sensors_info_all']['gateway-sensor']
     proxy_nodes node.run_state['sensors_info_all']['proxy-sensor']
     scanner_nodes node.run_state['sensors_info_all']['scanner-sensor']
     device_nodes node.run_state['sensors_info_all']['device-sensor']
@@ -793,6 +832,8 @@ rb_vortex_config 'Configure redborder-vortex' do
     vault_incidents_priority_filter node['redborder']['vault_incidents_priority_filter']
     malware_score_threshold node['redborder']['manager']['malware']['threshold'].to_i
     malware_incidents_priority node['redborder']['manager']['malware']['incidents_priority']
+    mail_incidents [true, 'true', '1'].include?(node['redborder']['manager']['malware']['mail_incidents'])
+    mail_incidents_priority node['redborder']['manager']['malware']['mail_incidents_priority'].to_s.empty? ? 'high' : node['redborder']['manager']['malware']['mail_incidents_priority'].to_s
     reputation_managers node['redborder']['managers_per_services']['rb-reputation']
     vortex_pipelines node.run_state['pipelines']
     split_intrusion_vortex split_intrusion
@@ -969,12 +1010,7 @@ mem2incident_config 'Configure redborder-mem2incident' do
   end
 end
 
-redborder_agents_secrets = {}
-begin
-  redborder_agents_secrets = data_bag_item('passwords', 'redborder_agents').to_hash
-rescue
-  redborder_agents_secrets = {}
-end
+redborder_agents_secrets = (optional_data_bag_item('passwords', 'redborder_agents') || {}).to_hash
 
 rb_agents_config 'Configure redborder-agents' do
   if manager_services['redborder-agents']
@@ -1015,9 +1051,14 @@ rb_chrony_config 'Configure Chrony' do
   end
 end
 
+# It has the S3 keys: only root
 template '/root/.s3cfg_initial' do
   source 's3cfg_initial.erb'
   cookbook 'seaweedfs'
+  owner 'root'
+  group 'root'
+  mode '0600'
+  sensitive true
   variables(
     s3_user: s3_secrets['s3_access_key_id'],
     s3_password: s3_secrets['s3_secret_key_id'],
@@ -1035,9 +1076,13 @@ end
 
 # Allow only s3 onpremise nodes for now..
 # All the managers with s3 form one SeaweedFS cluster
+node.run_state['retired_member_ips'] = retired_member_ips
 seaweedfs_config 'Configure S3 (seaweedfs)' do
   managers_with_s3 node['redborder']['managers_per_services']['s3']
   cluster_info node['redborder']['cluster_info'].to_hash if node['redborder']['cluster_info']
+  topology_degraded node.run_state['topology_degraded']
+  # Masters and replication only shrink on their own for retired managers
+  retired_ips node.run_state['retired_member_ips']
   ipaddress node['ipaddress_sync']
   access_key_id s3_secrets['s3_access_key_id']
   secret_key_id s3_secrets['s3_secret_key_id']

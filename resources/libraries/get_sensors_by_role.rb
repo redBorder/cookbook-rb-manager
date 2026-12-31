@@ -5,7 +5,7 @@ module RbManager
       %w(vault-sensor flow-sensor mse-sensor scanner-sensor meraki-sensor ale-sensor device-sensor snmp-sensor redfish-sensor ipmi-sensor
          cisco-cloudproxy proxy-sensor arubacentral-sensor cep-sensor
          ips-sensor intrusion-sensor intrusioncp-sensor ipsv2-sensor ipscp-sensor ipsg-sensor http_agent-sensor trap-sensor
-         vmware-exsi-sensor vmware-exsi-vm-sensor)
+         vmware-exsi-sensor vmware-exsi-vm-sensor gateway-sensor)
     end
 
     # Gets all the sensor nodes with a single search and groups them by role.

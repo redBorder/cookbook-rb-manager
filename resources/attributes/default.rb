@@ -324,7 +324,7 @@ default['redborder']['systemdservices']['secor']                    = ['rb-secor
 default['redborder']['systemdservices']['secor-vault']              = ['rb-secor-vault']
 default['redborder']['systemdservices']['serf']                     = ['serf']
 default['redborder']['systemdservices']['redis']                    = ['redis']
-default['redborder']['systemdservices']['rb-reputation']            = ['rb-reputation']
+default['redborder']['systemdservices']['rb-reputation']            = ['redborder-reputation']
 default['redborder']['systemdservices']['redborder-hub']            = ['redborder-hub']
 default['redborder']['systemdservices']['redborder-alarm-engine']   = ['redborder-alarm-engine']
 default['redborder']['systemdservices']['ftp']                      = ['vsftpd']
@@ -413,6 +413,9 @@ default['redborder']['manager']['loaders']['fuzzy']['ssdeep_malwarehashes_limit'
 default['redborder']['manager']['malware'] = {}
 default['redborder']['manager']['malware']['threshold'] = 50
 default['redborder']['manager']['malware']['incidents_priority'] = 'critical'
+# Incidents of the mails quarantined by the mail gateways (webui: malware settings, Mail Gateway)
+default['redborder']['manager']['malware']['mail_incidents'] = false
+default['redborder']['manager']['malware']['mail_incidents_priority'] = 'high'
 
 default['redborder']['manager']['loaders']['scores']                          = {}
 default['redborder']['manager']['loaders']['scores']['hash']                  = {}

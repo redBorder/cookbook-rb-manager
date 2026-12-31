@@ -3,15 +3,8 @@ module RbManager
     def get_user_sensor_map
       sensor_map_hash = {}
 
-      Chef::Role.list.each_key do |m_key|
-        m = nil
-        begin
-          m = Chef::Role.load m_key
-        rescue
-          Chef::Log.error("[get_user_sensor_map] Failed to load role: #{m_key}")
-        end
-
-        next unless m && m.override_attributes['redborder'] && m.override_attributes['redborder']['sso_idp_organization_name']
+      all_roles.each do |m|
+        next unless m.override_attributes['redborder'] && m.override_attributes['redborder']['sso_idp_organization_name']
 
         sensor_map_hash[m.override_attributes['redborder']['sso_idp_organization_name']] = m.name.delete_prefix('rBsensor-').to_i
       end

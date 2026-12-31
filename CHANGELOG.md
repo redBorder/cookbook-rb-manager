@@ -1,6 +1,172 @@
 cookbook-rb-manager CHANGELOG
 ===============
 
+## 13.12.4
+
+  - Miguel Negrón
+    - [0a6a681] Merge pull request #518 from redBorder/bugfix/#28098_s3cfg_permissions
+  - manegron
+    - [c487066] Make /root/.s3cfg_initial readable only by root
+
+## 13.12.3
+
+  - Miguel Negrón
+    - [6039374] Merge pull request #517 from redBorder/improvement/#28026_cookbook_sbom_deps
+  - manegron
+    - [60b15c9] Add the cookbook dependencies and the installed packages to the SBOM
+
+## 13.12.2
+
+  - Miguel Negrón
+    - [98b56c4] Merge pull request #516 from redBorder/improvement/#28023_actions_node24
+  - manegron
+    - [e2e1df2] Update the pinned actions to their Node 24 versions
+
+## 13.12.1
+
+  - Miguel Negrón
+    - [e0ac463] Merge pull request #512 from redBorder/improvement/#27985_pin_ci_tools
+  - manegron
+    - [6b74e5b] Pin the CI tools and restrict the workflow token
+
+## 13.12.0
+
+  - Miguel Negrón
+    - [be2205e] Merge pull request #511 from redBorder/improvement/#27955_sudoers_monitor
+  - manegron
+    - [f1aa1a3] Remove the sudoers entries of redborder-monitor
+
+## 13.11.0
+
+  - Miguel Negrón
+    - [466a686] Merge pull request #510 from redBorder/improvement/#27940_monitor_status_tcp
+  - manegron
+    - [3b698a5] Answer the status of redborder-monitor on the sync network
+
+## 13.10.3
+
+  - Miguel Negrón
+    - [6c905e3] Merge pull request #509 from redBorder/improvement/#27921_optional_data_bag_items
+  - manegron
+    - [6c905e3] Read the optional data bag items without logging an error when they do not exist
+
+## 13.10.2
+
+  - Miguel Negrón
+    - [01e2fab] Merge pull request #508 from redBorder/bugfix/#27912_reputation_empty_sensor_uuid
+  - manegron
+    - [01e2fab] Skip the mail gateways without sensor uuid in the rb-reputation allowlist
+
+## 13.10.1
+
+  - Miguel Negrón
+    - [fc7e667] Merge pull request #507 from redBorder/bugfix/#27893_reputation_known_gateways
+  - manegron
+    - [fc7e667] Pass the sensor_uuid of the mail gateways to the nginx of rb-reputation
+
+## 13.10.0
+
+  - Miguel Negrón
+    - [4fb539a] Merge pull request #506 from redBorder/improvement/#27872_read_roles_with_search
+  - manegron
+    - [eacb270] Read the Chef roles once per run with a search
+
+## 13.9.2
+
+  - Miguel Negrón
+    - [cf1ca42] Merge pull request #485 from redBorder/bugfix/#27255_avoid_forcing_crb
+  - Felix Lopez Da Silva
+    - [8cf7744] Remove enable crb
+
+## 13.9.1
+
+  - Miguel Negrón
+    - [64c5ed2] Merge pull request #505 from redBorder/feature/sbom
+  - manegron
+    - [64c5ed2] Generate the SBOM and the vulnerability report of each release
+
+## 13.9.0
+
+  - Miguel Negrón
+    - [465e3d3] Merge pull request #504 from redBorder/feature/cep_detections
+  - manegron
+    - [c66e6be] Run the cep pipeline and index rb_cep when redborder-cep runs in the cluster
+
+## 13.8.1
+
+  - Miguel Negrón
+    - [defed41] Merge pull request #503 from redBorder/bugfix/redborder_reputation_service
+
+## 13.8.0
+
+  - Miguel Negrón
+    - [50e13e7] Merge pull request #502 from redBorder/feature/threat_intelligence_detections
+
+## 13.7.0
+
+  - Miguel Negrón
+    - [8c56200] Merge pull request #501 from redBorder/feature/mail_quarantine_incidents
+
+## 13.6.0
+
+  - Miguel Negrón
+    - [73fdeb6] Merge pull request #500 from redBorder/improvement/zookeeper_one_new_member
+
+## 13.5.1
+
+  - Miguel Negrón
+    - [f835cdf] Merge pull request #499 from redBorder/improvement/create_aerospike_indexes
+
+## 13.5.0
+
+  - Miguel Negrón
+    - [cfd9719] Merge pull request #498 from redBorder/bugfix/webui_group_chef_keys
+    - [1644dba] Merge pull request #497 from redBorder/feature/mail_gateway
+  - manegron
+    - [cfd9719] Merge pull request #498 from redBorder/bugfix/webui_group_chef_keys
+    - [1644dba] Merge pull request #497 from redBorder/feature/mail_gateway
+    - [9098152] Create the webui group before restricting the chef keys
+    - [3584527] Configure the managers for the mail gateways
+
+## 13.4.2
+
+  - Miguel Negrón
+    - [f5b65ba] Merge pull request #496 from redBorder/bugfix/chef_keys_permissions
+  - manegron
+    - [f5b65ba] Merge pull request #496 from redBorder/bugfix/chef_keys_permissions
+    - [49c4cce] Restrict the permissions of the chef keys and the data bag secret
+
+## 13.4.1
+
+  - Miguel Negrón
+    - [99d013f] Merge pull request #495 from redBorder/bugfix/optional_data_bag_item_decrypt
+    - [a48d052] Merge pull request #494 from redBorder/improvement/optional_data_bag_items
+  - manegron
+    - [99d013f] Merge pull request #495 from redBorder/bugfix/optional_data_bag_item_decrypt
+    - [7e82695] Decrypt optional data bag items inside optional_data_bag_item
+    - [a48d052] Merge pull request #494 from redBorder/improvement/optional_data_bag_items
+    - [6c72449] Load optional data bag items without misleading errors
+
+## 13.4.0
+
+  - Miguel Negrón
+    - [7ee697e] Merge pull request #493 from redBorder/improvement/webui_managers_yml
+  - manegron
+    - [7ee697e] Merge pull request #493 from redBorder/improvement/webui_managers_yml
+    - [a95b9ac] Pass the managers of the cluster to the webui configuration
+
+## 13.3.0
+
+  - Miguel Negrón
+    - [7e5c785] Merge pull request #492 from redBorder/improvement/#27592_cluster_members
+  - manegron
+    - [7e5c785] Merge pull request #492 from redBorder/improvement/#27592_cluster_members
+    - [3fc608b] Keep the keepalived configuration when the topology is degraded
+    - [efd83df] Move the begin/rescue blocks of cluster members to methods (cookstyle)
+    - [a7f1b06] Replace the /etc/hosts line of a manager when its sync address changes
+    - [a9fa950] Pass the sync addresses of the retired members to seaweedfs
+    - [779e0d8] Keep cluster membership in the cluster_members data bag
+
 ## 13.2.0
 
   - Juan Soto
